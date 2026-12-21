@@ -10,9 +10,9 @@ from pathlib import Path
 VALID_DIRS = {"UP", "RIGHT", "DOWN", "LEFT"}
 VALID_TYPES = {"tap", "double", "hold"}
 DIFFICULTY_CFG = {
-    "easy": {"min_gap": 0.32, "cd_beats": 1.5, "cd_min": 0.75},
-    "normal": {"min_gap": 0.18, "cd_beats": 1.0, "cd_min": 0.45},
-    "hard": {"min_gap": 0.11, "cd_beats": 0.5, "cd_min": 0.25},
+    "easy": {"min_gap": 0.48, "cd_beats": 2.0, "cd_min": 1.0},
+    "normal": {"min_gap": 0.24, "cd_beats": 1.25, "cd_min": 0.60},
+    "hard": {"min_gap": 0.13, "cd_beats": 0.75, "cd_min": 0.35},
 }
 
 
@@ -101,7 +101,7 @@ def validate_beatmap(data: dict) -> tuple[list[str], dict]:
                         f"Invariant 2 violated: dir switch {pd}->{d} gap {dt_after_end:.3f}s < cooldown {cooldown_sec:.3f}s"
                     )
                 has_tele = any(
-                    str(tg.get("toDir", "")) == d and (t - 1.25) <= float(tg.get("time", -99.0)) <= (t - 0.45)
+                    str(tg.get("toDir", "")) == d and (t - 1.60) <= float(tg.get("time", -99.0)) <= (t - 0.45)
                     for tg in telegraphs
                 )
                 if not has_tele:

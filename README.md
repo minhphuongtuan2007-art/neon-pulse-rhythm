@@ -5,11 +5,12 @@ A neon futuristic rhythm game built in **Godot 4.8** featuring two distinct game
 Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synthwave track (no external audio required).
 
 ## Download Playable Build (Windows x64)
-- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (self-contained Godot 4.8 release build, no installation required)
+- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (v1.1.0, self-contained Godot 4.8 release build, no installation required)
 - **How to run:**
   1. Extract `NeonPulse4x4-Windows-x64.zip`.
   2. Run `NeonPulse4x4/NeonPulse4x4.exe`.
   3. *(Optional)* Drop custom `.mp3` files (and sibling `.beatmap.json` charts) into `NeonPulse4x4/songs/` next to the `.exe` — they will auto-appear in Song Select.
+- **Two-Hand Tip:** Aim with **Arrow Keys** (right hand) and shoot with **1–4** (left hand), or try the `WASD+JKL;` / `ARR+ZXCV` presets in **Settings**.
 
 ## Gamemodes
 
@@ -31,7 +32,14 @@ Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synth
 
 ## UI & Features
 - **osu!-inspired 5-screen UI suite:** Main Menu with beat-pulsing emblem, Song Select Carousel with top-5 local leaderboards & expandable difficulty cards, Gameplay HUD with radial progress ring & live key overlay, Pause menu, and Ranking Results screen.
-- **Slide-out Settings Drawer:** Rebindable keys (with built-in presets such as `arrows_zxcv` and `wasd_jkl`), Music/SFX volume sliders, audio offset tuning, and a Reduced Motion toggle.
+- **Slide-out Settings Drawer:** Rebindable keys (with built-in presets such as `arrows_zxcv` and `wasd_jkl`), Music/SFX volume sliders, audio offset tuning, Reduced Motion toggle, and **Assist & Difficulty** controls.
+- **Accessibility & Difficulty Balance (v1.1.0):**
+  - Defaults to **Easy** (slower approach speed `2.8s`, wider spacing, tap + hold notes only — no `2×` doubles on Easy).
+  - Difficulty-scaled miss HP drain (`-4 HP` Easy, `-6 HP` Normal, `-8 HP` Hard) with faster healing (`+3 HP` every 5 hits).
+  - **`100ms` post-hit grace window** so accidental double-taps right after hitting a note do not count as misses.
+  - Wider timing windows for **Dual Shield** (`130ms` late-block grace, no simultaneous two-direction bars on Easy), **Double notes** (`320ms` sync window), and **Hold notes** (`65%` completion threshold).
+  - **Song Select & Settings Mods:** **No-Fail** (never game over), **No Empty Miss / Relax** (forgive empty shots), and **Speed (`0.75× / 1.0× / 1.25×`)**.
+  - **Visual Readability:** Bound lane key badges drawn directly on approaching notes and brighter 3-wave telegraphs showing direction + aim key.
 - **Persistent storage:** Settings save to `user://settings.cfg` and local top-5 personal bests save to `user://scores.json`.
 - **Automatic MP3 discovery:** Drop `.mp3` files into `songs/` to have them appear automatically in Song Select.
 

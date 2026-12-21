@@ -12,6 +12,9 @@ signal music_volume_changed(linear: float)
 signal sfx_volume_changed(linear: float)
 signal mute_toggled()
 signal reduced_motion_changed(enabled: bool)
+signal no_fail_changed(enabled: bool)
+signal relax_empty_changed(enabled: bool)
+signal speed_scale_changed(scale: float)
 signal offset_step_requested(delta_sec: float)
 signal resume_requested()
 signal restart_requested()
@@ -50,8 +53,11 @@ var _screen_default_focus: Dictionary = {}
 
 # State mirrors
 var _current_mode: String = "shooter"
-var _current_difficulty: String = "normal"
+var _current_difficulty: String = "easy"
 var _reduced_motion: bool = false
+var _no_fail: bool = false
+var _relax_empty: bool = false
+var _speed_scale: float = 1.0
 var _track_entries: Array = []
 var _selected_track_id: String = "demo"
 var _last_binds: Dictionary = {}
@@ -75,6 +81,9 @@ var _ss_title_lbl: Label
 var _ss_source_badge: Label
 var _mode_buttons: Dictionary = {}
 var _bpm_spin: SpinBox
+var _mod_nofail_btn: Button
+var _mod_relax_btn: Button
+var _mod_speed_btn: Button
 var _badge_len: Label
 var _badge_notes: Label
 var _badge_nps: Label
@@ -110,6 +119,9 @@ var _sfx_slider: HSlider
 var _sfx_val_lbl: Label
 var _settings_offset_lbl: Label
 var _reduced_motion_check: CheckButton
+var _set_nofail_check: CheckButton
+var _set_relax_check: CheckButton
+var _speed_btns: Dictionary = {}
 var _keybind_hint_label: Label
 var _keybind_tab_shooter_btn: Button
 var _keybind_tab_shield_btn: Button
@@ -561,6 +573,41 @@ func _build_song_select(parent: Control) -> void:
 	tap_btn.pressed.connect(_on_tap_bpm)
 	bpm_row.add_child(tap_btn)
 
+	# Quick Assist / Mods row
+	var mods_row: HBoxContainer = HBoxContainer.new()
+	mods_row.add_theme_constant_override("separation", 6)
+	iv.add_child(mods_row)
+
+	_mod_nofail_btn = Button.new()
+	_mod_nofail_btn.text = "NO-FAIL"
+	_mod_nofail_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mod_nofail_btn.custom_minimum_size = Vector2(0.0, 28.0)
+	_mod_nofail_btn.pressed.connect(func() -> void: no_fail_changed.emit(not _no_fail))
+	mods_row.add_child(_mod_nofail_btn)
+
+	_mod_relax_btn = Button.new()
+	_mod_relax_btn.text = "NO EMPTY MISS"
+	_mod_relax_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mod_relax_btn.custom_minimum_size = Vector2(0.0, 28.0)
+	_mod_relax_btn.pressed.connect(func() -> void: relax_empty_changed.emit(not _relax_empty))
+	mods_row.add_child(_mod_relax_btn)
+
+	_mod_speed_btn = Button.new()
+	_mod_speed_btn.text = "SPEED 1.0×"
+	_mod_speed_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mod_speed_btn.custom_minimum_size = Vector2(0.0, 28.0)
+	_mod_speed_btn.pressed.connect(func() -> void:
+		var next_spd: float = 1.0
+		if _speed_scale < 0.88:
+			next_spd = 1.0
+		elif _speed_scale < 1.12:
+			next_spd = 1.25
+		else:
+			next_spd = 0.75
+		speed_scale_changed.emit(next_spd)
+	)
+	mods_row.add_child(_mod_speed_btn)
+
 	# Stat badges row
 	var stats_row: HBoxContainer = HBoxContainer.new()
 	stats_row.add_theme_constant_override("separation", 8)
@@ -693,6 +740,7 @@ func _build_song_select(parent: Control) -> void:
 
 	_screen_default_focus[_song_select_screen] = _ss_play_emblem
 	set_selected_mode("shooter")
+	set_mods(false, false, 1.0)
 	set_leaderboard_entries([])
 
 
@@ -1070,6 +1118,44 @@ func _build_settings_drawer(parent: Control) -> void:
 		reduced_motion_changed.emit(on)
 	)
 	body_v.add_child(_reduced_motion_check)
+
+	body_v.add_child(HSeparator.new())
+
+	# Assist & Difficulty Mods
+	var m_hdr: Label = Label.new()
+	m_hdr.text = "ASSIST & DIFFICULTY"
+	m_hdr.add_theme_font_size_override("font_size", 12)
+	m_hdr.add_theme_color_override("font_color", COL_EMERALD)
+	body_v.add_child(m_hdr)
+
+	_set_nofail_check = CheckButton.new()
+	_set_nofail_check.text = "No-Fail (Never Game Over)"
+	_set_nofail_check.focus_mode = Control.FOCUS_ALL
+	_set_nofail_check.toggled.connect(func(on: bool) -> void: no_fail_changed.emit(on))
+	body_v.add_child(_set_nofail_check)
+
+	_set_relax_check = CheckButton.new()
+	_set_relax_check.text = "Relax (No Empty-Shot Miss)"
+	_set_relax_check.focus_mode = Control.FOCUS_ALL
+	_set_relax_check.toggled.connect(func(on: bool) -> void: relax_empty_changed.emit(on))
+	body_v.add_child(_set_relax_check)
+
+	var spd_row: HBoxContainer = HBoxContainer.new()
+	spd_row.add_theme_constant_override("separation", 6)
+	body_v.add_child(spd_row)
+	var spd_lbl: Label = Label.new()
+	spd_lbl.text = "Song Speed"
+	spd_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spd_row.add_child(spd_lbl)
+	for sp_item in [["0.75×", 0.75], ["1.0×", 1.0], ["1.25×", 1.25]]:
+		var spa: Array = sp_item as Array
+		var sbtn: Button = Button.new()
+		var sv: float = float(spa[1])
+		sbtn.text = str(spa[0])
+		sbtn.custom_minimum_size = Vector2(64.0, 28.0)
+		sbtn.pressed.connect(func() -> void: speed_scale_changed.emit(sv))
+		spd_row.add_child(sbtn)
+		_speed_btns[sv] = sbtn
 
 	body_v.add_child(HSeparator.new())
 
@@ -1651,6 +1737,30 @@ func set_reduced_motion(enabled: bool) -> void:
 		_ss_play_emblem.reduced_motion = enabled
 
 
+func set_mods(no_fail: bool, relax_empty: bool, speed_scale: float) -> void:
+	_no_fail = no_fail
+	_relax_empty = relax_empty
+	_speed_scale = 0.75 if speed_scale < 0.88 else (1.25 if speed_scale > 1.12 else 1.0)
+	if _mod_nofail_btn != null:
+		_mod_nofail_btn.text = "NO-FAIL: ON" if _no_fail else "NO-FAIL"
+		NeonTheme.style_accent_button(_mod_nofail_btn, COL_EMERALD if _no_fail else NeonTheme.COL_BORDER_DIM, _no_fail, 6)
+	if _mod_relax_btn != null:
+		_mod_relax_btn.text = "NO EMPTY: ON" if _relax_empty else "NO EMPTY MISS"
+		NeonTheme.style_accent_button(_mod_relax_btn, COL_CYAN if _relax_empty else NeonTheme.COL_BORDER_DIM, _relax_empty, 6)
+	if _mod_speed_btn != null:
+		var sp_txt: String = "0.75×" if _speed_scale < 0.88 else ("1.25×" if _speed_scale > 1.12 else "1.0×")
+		_mod_speed_btn.text = "SPEED %s" % sp_txt
+		NeonTheme.style_accent_button(_mod_speed_btn, COL_AMBER if _speed_scale != 1.0 else NeonTheme.COL_BORDER_DIM, _speed_scale != 1.0, 6)
+	if _set_nofail_check != null:
+		_set_nofail_check.set_pressed_no_signal(_no_fail)
+	if _set_relax_check != null:
+		_set_relax_check.set_pressed_no_signal(_relax_empty)
+	for k in _speed_btns.keys():
+		var sv: float = float(k)
+		var btn: Button = _speed_btns[k] as Button
+		NeonTheme.style_accent_button(btn, COL_AMBER, absf(sv - _speed_scale) < 0.05, 6)
+
+
 func set_track_list(entries: Array, selected_id: String) -> void:
 	_track_entries = entries.duplicate(true)
 	_selected_track_id = selected_id
@@ -1750,7 +1860,17 @@ func show_gameplay(track_name: String, difficulty: String = "normal", mode: Stri
 	if mode != "":
 		set_selected_mode(mode)
 	var m_txt: String = "DUAL SHIELD" if _current_mode == "dual_shield" else "4×4 SHOOTER"
-	_hud_context_lbl.text = "%s  ·  %s  ·  %s" % [track_name.to_upper(), m_txt, difficulty.to_upper()]
+	var mod_tags: Array[String] = []
+	if _no_fail:
+		mod_tags.append("NO-FAIL")
+	if _relax_empty:
+		mod_tags.append("RELAX")
+	if _speed_scale < 0.88:
+		mod_tags.append("0.75×")
+	elif _speed_scale > 1.12:
+		mod_tags.append("1.25×")
+	var suffix: String = ("  ·  " + " ".join(mod_tags)) if not mod_tags.is_empty() else ""
+	_hud_context_lbl.text = "%s  ·  %s  ·  %s%s" % [track_name.to_upper(), m_txt, difficulty.to_upper(), suffix]
 	_pause_context_lbl.text = _hud_context_lbl.text
 	_res_title_lbl.text = track_name.to_upper()
 	_res_mode_badge.text = "%s · %s" % [m_txt, difficulty.to_upper()]

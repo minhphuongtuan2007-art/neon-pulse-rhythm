@@ -13,10 +13,12 @@ enum GameState {
 	RESULTS,
 }
 
-const PERFECT_WINDOW: float = 0.090
-const GREAT_WINDOW: float = 0.220
-const MISS_WINDOW: float = 0.140
-const DOUBLE_SYNC_WINDOW: float = 0.220
+const PERFECT_WINDOW: float = 0.110
+const GREAT_WINDOW: float = 0.260
+const MISS_WINDOW: float = 0.180
+const DOUBLE_SYNC_WINDOW: float = 0.320
+const EMPTY_SHOT_GRACE: float = 0.100
+const SHIELD_LATE_GRACE: float = 0.130
 const SETTINGS_PATH: String = "user://settings.cfg"
 
 const DEFAULT_KEYBINDS: Dictionary = {
@@ -60,7 +62,7 @@ const ALT_KEYBINDS: Dictionary = {
 
 var _state: GameState = GameState.TITLE
 var _game_mode: String = "shooter" # "shooter" | "dual_shield"
-var _difficulty: String = "normal"
+var _difficulty: String = "easy"
 var _custom_mp3_path: String = ""
 var _custom_mp3_stream: AudioStreamMP3 = null
 var _custom_bpm: float = 128.0
@@ -78,6 +80,10 @@ var _music_vol: float = 1.0
 var _saved_music_vol: float = 1.0
 var _sfx_vol: float = 0.75
 var _reduced_motion: bool = false
+var _no_fail: bool = false
+var _relax_empty: bool = false
+var _speed_scale: float = 1.0
+var _last_hit_time_by_lane: Dictionary = {1: -10.0, 2: -10.0, 3: -10.0, 4: -10.0}
 var _score_store: ScoreStore = null
 var _last_hud_time: float = -1.0
 var _library_tracks: Array = []
@@ -144,6 +150,9 @@ func _ready() -> void:
 	hud.sfx_volume_changed.connect(set_sfx_volume)
 	hud.mute_toggled.connect(_toggle_mute)
 	hud.reduced_motion_changed.connect(set_reduced_motion)
+	hud.no_fail_changed.connect(set_no_fail)
+	hud.relax_empty_changed.connect(set_relax_empty)
+	hud.speed_scale_changed.connect(set_speed_scale)
 	hud.offset_step_requested.connect(_step_offset)
 	hud.resume_requested.connect(_toggle_pause)
 	hud.restart_requested.connect(start_game)
@@ -161,6 +170,8 @@ func _ready() -> void:
 
 	_apply_audio_volumes()
 	hud.set_reduced_motion(_reduced_motion)
+	hud.set_mods(_no_fail, _relax_empty, _speed_scale)
+	hud.set_selected_difficulty(_difficulty)
 	_scan_song_library()
 	_apply_keybinds_to_ui()
 	offset_changed.emit(int(roundf(_offset_sec * 1000.0)))
@@ -184,6 +195,9 @@ func _load_settings() -> void:
 		_music_vol = clampf(float(cfg.get_value("audio", "music_vol", 1.0)), 0.0, 1.0)
 		_sfx_vol = clampf(float(cfg.get_value("audio", "sfx_vol", 0.75)), 0.0, 1.0)
 		_reduced_motion = bool(cfg.get_value("ui", "reduced_motion", false))
+		_no_fail = bool(cfg.get_value("mods", "no_fail", false))
+		_relax_empty = bool(cfg.get_value("mods", "relax_empty", false))
+		_speed_scale = _snap_speed_scale(float(cfg.get_value("mods", "speed_scale", 1.0)))
 		for k in DEFAULT_KEYBINDS.keys():
 			var action: String = str(k)
 			var default_code: int = int(DEFAULT_KEYBINDS[k])
@@ -196,6 +210,9 @@ func _save_settings() -> void:
 	cfg.set_value("audio", "music_vol", _music_vol)
 	cfg.set_value("audio", "sfx_vol", _sfx_vol)
 	cfg.set_value("ui", "reduced_motion", _reduced_motion)
+	cfg.set_value("mods", "no_fail", _no_fail)
+	cfg.set_value("mods", "relax_empty", _relax_empty)
+	cfg.set_value("mods", "speed_scale", _speed_scale)
 	for k in _keybinds.keys():
 		var action: String = str(k)
 		cfg.set_value("keybinds", action, int(_keybinds[k]))
@@ -207,6 +224,51 @@ func set_reduced_motion(enabled: bool) -> void:
 	if hud != null:
 		hud.set_reduced_motion(enabled)
 	_save_settings()
+
+
+func _snap_speed_scale(val: float) -> float:
+	if val < 0.88:
+		return 0.75
+	if val > 1.12:
+		return 1.25
+	return 1.0
+
+
+func set_no_fail(enabled: bool) -> void:
+	_no_fail = enabled
+	if hud != null:
+		hud.set_mods(_no_fail, _relax_empty, _speed_scale)
+	_save_settings()
+
+
+func set_relax_empty(enabled: bool) -> void:
+	_relax_empty = enabled
+	if hud != null:
+		hud.set_mods(_no_fail, _relax_empty, _speed_scale)
+	_save_settings()
+
+
+func set_speed_scale(scale_val: float) -> void:
+	_speed_scale = _snap_speed_scale(scale_val)
+	if _state == GameState.PLAYING or _state == GameState.COUNTDOWN:
+		music_player.pitch_scale = _speed_scale
+	if hud != null:
+		hud.set_mods(_no_fail, _relax_empty, _speed_scale)
+	_save_settings()
+
+
+func get_mods() -> Dictionary:
+	return {"no_fail": _no_fail, "relax_empty": _relax_empty, "speed_scale": _speed_scale}
+
+
+func _get_miss_hp_damage() -> float:
+	match _difficulty:
+		"easy":
+			return 4.0
+		"hard":
+			return 8.0
+		_:
+			return 6.0
 
 
 func _toggle_mute() -> void:
@@ -453,6 +515,12 @@ func _apply_keybinds_to_ui() -> void:
 			NeonHUD.format_key_short(int(_keybinds.get("shoot_3", KEY_3))),
 			NeonHUD.format_key_short(int(_keybinds.get("shoot_4", KEY_4))),
 		]
+		arena.aim_key_labels = {
+			"UP": NeonHUD.format_key_short(int(_keybinds.get("aim_up", KEY_W))),
+			"RIGHT": NeonHUD.format_key_short(int(_keybinds.get("aim_right", KEY_D))),
+			"DOWN": NeonHUD.format_key_short(int(_keybinds.get("aim_down", KEY_S))),
+			"LEFT": NeonHUD.format_key_short(int(_keybinds.get("aim_left", KEY_A))),
+		}
 
 
 func _on_difficulty_changed(diff: String) -> void:
@@ -507,7 +575,7 @@ func _rebuild_active_chart() -> void:
 		_duration = float(meta_d.get("duration", 45.0))
 		_approach_time = float(meta_d.get("approachTime", 1.7))
 		_emit_track_telemetry("DEMO", NeonTheme.COL_MINT)
-		hud.set_status("Built-in 128 BPM synthwave demo — drag & drop any .mp3 to play your own track!")
+		hud.set_status("Tip: Aim with Arrows (right hand) + Shoot 1-4 (left hand), or try WASD+JKL; in Settings!")
 		return
 
 	# Check for sibling .beatmap.json chart first
@@ -597,6 +665,7 @@ func start_game() -> void:
 			})
 		_telegraphs = (_chart.get("telegraphs", []) as Array).duplicate(true)
 	_held_lanes = {1: false, 2: false, 3: false, 4: false}
+	_last_hit_time_by_lane = {1: -10.0, 2: -10.0, 3: -10.0, 4: -10.0}
 	_blue_dir = "UP"
 	_red_dir = "RIGHT"
 
@@ -631,6 +700,7 @@ func start_game() -> void:
 
 	music_player.stop()
 	music_player.stream_paused = false
+	music_player.pitch_scale = _speed_scale
 	music_player.stream = _custom_mp3_stream if _custom_mp3_stream != null else _demo_stream
 
 	_state = GameState.COUNTDOWN
@@ -721,7 +791,7 @@ func _process(delta: float) -> void:
 		return
 
 	# Master audio clock (single source of truth)
-	var raw_time: float = music_player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency() + _offset_sec
+	var raw_time: float = music_player.get_playback_position() + (AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()) * _speed_scale + _offset_sec
 	if raw_time < _max_song_time:
 		raw_time = _max_song_time
 	else:
@@ -766,7 +836,7 @@ func _process(delta: float) -> void:
 		progress_changed.emit(_song_time, _duration)
 
 	# Check Game Over
-	if _hp <= 0.0:
+	if not _no_fail and _hp <= 0.0:
 		_finish_run(true)
 		return
 
@@ -890,9 +960,9 @@ func _find_double_twin(nd: Dictionary) -> Dictionary:
 
 func _apply_streak_heal() -> void:
 	_streak_heal_counter += 1
-	if _streak_heal_counter >= 10:
+	if _streak_heal_counter >= 5:
 		_streak_heal_counter = 0
-		_hp = minf(100.0, _hp + 2.0)
+		_hp = minf(100.0, _hp + 3.0)
 		hp_changed.emit(_hp, 100.0)
 
 
@@ -909,7 +979,7 @@ func release_lane(lane: int) -> void:
 func _release_hold_note(nd: Dictionary) -> void:
 	var dur: float = maxf(0.25, float(nd.get("duration", 0.6)))
 	var elapsed: float = float(nd.get("hold_elapsed", 0.0))
-	if elapsed >= dur * 0.80:
+	if elapsed >= dur * 0.65:
 		_complete_hold_note(nd)
 	else:
 		nd["state"] = "miss"
@@ -920,6 +990,7 @@ func _complete_hold_note(nd: Dictionary) -> void:
 	nd["state"] = "hit"
 	var d_name: String = str(nd.get("dir", "UP"))
 	var lane: int = int(nd.get("lane", 1))
+	_last_hit_time_by_lane[lane] = _song_time
 	var pos: Vector2 = arena.get_note_world_pos(d_name, lane, 1.0)
 	arena.spawn_shatter(pos, lane, 12)
 	if sfx_hit != null:
@@ -940,11 +1011,12 @@ func _complete_hold_note(nd: Dictionary) -> void:
 func step_holds(delta: float) -> void:
 	var hold_beams: Array = []
 	var safe_app: float = maxf(0.4, _approach_time)
+	var step_dt: float = delta * _speed_scale
 	for item in _runtime_notes:
 		var nd: Dictionary = item as Dictionary
 		var st: String = str(nd.get("state", "pending"))
 		if st == "primed":
-			var p_age: float = float(nd.get("primed_age", 0.0)) + delta
+			var p_age: float = float(nd.get("primed_age", 0.0)) + step_dt
 			nd["primed_age"] = p_age
 			if p_age > DOUBLE_SYNC_WINDOW:
 				nd["state"] = "pending"
@@ -959,8 +1031,8 @@ func step_holds(delta: float) -> void:
 				_release_hold_note(nd)
 				continue
 			var dur: float = maxf(0.25, float(nd.get("duration", 0.6)))
-			var elapsed: float = float(nd.get("hold_elapsed", 0.0)) + delta
-			var tick_acc: float = float(nd.get("hold_tick_acc", 0.0)) + delta
+			var elapsed: float = float(nd.get("hold_elapsed", 0.0)) + step_dt
+			var tick_acc: float = float(nd.get("hold_tick_acc", 0.0)) + step_dt
 			nd["hold_elapsed"] = elapsed
 			nd["hold_tick_acc"] = tick_acc
 
@@ -1014,10 +1086,14 @@ func fire_lane(lane: int) -> String:
 			best_idx = i
 
 	if best_idx == -1:
-		# Empty shot counts as a MISS
 		arena.spawn_laser(target_dir, lane, arena.get_outer_gate_pos(target_dir, lane), false)
+		if _relax_empty:
+			return "EMPTY"
+		if _song_time - float(_last_hit_time_by_lane.get(lane, -10.0)) <= EMPTY_SHOT_GRACE:
+			return "GRACE"
+		# Empty shot counts as a MISS
 		_apply_miss_penalty(target_dir, lane)
-		if _hp <= 0.0:
+		if not _no_fail and _hp <= 0.0:
 			_finish_run(true)
 		return "MISS"
 
@@ -1033,6 +1109,7 @@ func fire_lane(lane: int) -> String:
 		hit_note["state"] = "holding"
 		hit_note["hold_elapsed"] = 0.0
 		hit_note["hold_tick_acc"] = 0.0
+		_last_hit_time_by_lane[lane] = _song_time
 		arena.spawn_laser(target_dir, lane, hit_pos, true)
 		arena.spawn_shatter(hit_pos, lane, 8)
 		if sfx_hit != null:
@@ -1068,6 +1145,9 @@ func fire_lane(lane: int) -> String:
 
 		# Shatter BOTH twin notes together
 		hit_note["state"] = "hit"
+		_last_hit_time_by_lane[lane] = _song_time
+		if twin_lane > 0:
+			_last_hit_time_by_lane[twin_lane] = _song_time
 		arena.spawn_laser(target_dir, lane, hit_pos, true)
 		arena.spawn_shatter(hit_pos, lane, 10)
 		var mid_pos: Vector2 = hit_pos
@@ -1104,6 +1184,7 @@ func fire_lane(lane: int) -> String:
 
 	# --- STANDARD TAP NOTE ---
 	hit_note["state"] = "hit"
+	_last_hit_time_by_lane[lane] = _song_time
 	arena.spawn_laser(target_dir, lane, hit_pos, true)
 	arena.spawn_shatter(hit_pos, lane, 10)
 
@@ -1154,7 +1235,7 @@ func _apply_miss_penalty(dir_name: String, lane: int, custom_text: String = "MIS
 	_miss += 1
 	_combo = 0
 	_streak_heal_counter = 0
-	_hp = maxf(0.0, _hp - 10.0)
+	_hp = maxf(0.0, _hp - _get_miss_hp_damage())
 	arena.trigger_damage_flash()
 	if sfx_miss != null:
 		sfx_miss.play()
@@ -1196,7 +1277,7 @@ func evaluate_shield_arrival_at(time_sec: float) -> bool:
 			var acc_s: float = _compute_accuracy()
 			score_changed.emit(_score, _combo, _get_multiplier(), acc_s, _compute_rank(acc_s))
 			arena.spawn_judgement(hit_pos, "BLOCK!", ArenaRenderer.COLOR_SHIELD_RED if is_red else ArenaRenderer.COLOR_SHIELD_BLUE)
-		elif time_sec - nt > 0.055:
+		elif time_sec - nt > SHIELD_LATE_GRACE:
 			nd["state"] = "miss"
 			var wrong_bar: bool = (_blue_dir == d_name) if is_red else (_red_dir == d_name)
 			_apply_miss_penalty(d_name, 1, "WRONG COLOR!" if wrong_bar else "MISS")

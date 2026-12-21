@@ -6,37 +6,37 @@ const BAND_NAMES: Array[String] = ["bass", "mid", "high-mid", "treble"]
 
 const DIFFICULTY_CONFIG: Dictionary = {
 	"easy": {
-		"approach_time": 2.2,
-		"min_gap": 0.32,
-		"dir_cooldown_beats": 1.5,
-		"dir_cooldown_min_sec": 0.75,
-		"phrase_min": 6,
-		"phrase_max": 12,
+		"approach_time": 2.8,
+		"min_gap": 0.48,
+		"dir_cooldown_beats": 2.0,
+		"dir_cooldown_min_sec": 1.0,
+		"phrase_min": 8,
+		"phrase_max": 14,
 		"allow_chords": false,
 		"chord_prob": 0.0,
-		"subdiv_prob": 0.10,
+		"subdiv_prob": 0.0,
 	},
 	"normal": {
-		"approach_time": 1.7,
-		"min_gap": 0.18,
-		"dir_cooldown_beats": 1.0,
-		"dir_cooldown_min_sec": 0.45,
-		"phrase_min": 4,
-		"phrase_max": 10,
+		"approach_time": 2.15,
+		"min_gap": 0.24,
+		"dir_cooldown_beats": 1.25,
+		"dir_cooldown_min_sec": 0.60,
+		"phrase_min": 6,
+		"phrase_max": 12,
 		"allow_chords": true,
-		"chord_prob": 0.10,
-		"subdiv_prob": 0.35,
+		"chord_prob": 0.08,
+		"subdiv_prob": 0.22,
 	},
 	"hard": {
-		"approach_time": 1.35,
-		"min_gap": 0.11,
-		"dir_cooldown_beats": 0.5,
-		"dir_cooldown_min_sec": 0.25,
-		"phrase_min": 4,
-		"phrase_max": 8,
+		"approach_time": 1.55,
+		"min_gap": 0.13,
+		"dir_cooldown_beats": 0.75,
+		"dir_cooldown_min_sec": 0.35,
+		"phrase_min": 5,
+		"phrase_max": 9,
 		"allow_chords": true,
-		"chord_prob": 0.22,
-		"subdiv_prob": 0.62,
+		"chord_prob": 0.18,
+		"subdiv_prob": 0.50,
 	},
 }
 
@@ -58,7 +58,7 @@ static func get_dir_cooldown_sec(difficulty: String, bpm: float) -> float:
 
 static func get_telegraph_lead_sec(bpm: float) -> float:
 	var beat_sec: float = 60.0 / maxf(bpm, 40.0)
-	return clampf(1.5 * beat_sec, 0.5, 1.2)
+	return clampf(2.4 * beat_sec, 0.85, 1.50)
 
 
 static func load_from_json(path: String) -> Dictionary:
@@ -245,6 +245,12 @@ static func generate_demo_chart(difficulty: String = "normal") -> Dictionary:
 	# Each tuple: [start_beat, end_beat_exclusive, dir, energy_mode]
 	# Gaps at direction switches enforce cooldown on Easy/Normal/Hard cleanly.
 	var phrases: Array = [
+		[6, 18, "UP", "intro"],
+		[22, 34, "RIGHT", "verse"],
+		[38, 52, "DOWN", "drop"],
+		[56, 70, "LEFT", "drop"],
+		[74, 92, "UP", "outro"],
+	] if diff == "easy" else [
 		[6, 14, "UP", "intro"],
 		[16, 24, "RIGHT", "verse"],
 		[26, 32, "DOWN", "verse"],
@@ -319,13 +325,17 @@ static func generate_demo_chart(difficulty: String = "normal") -> Dictionary:
 					hold_dur = snappedf(beat_sec * 1.1, 0.001)
 					skip_until_beat = b + 2
 			elif mode == "buildup":
+				if diff == "easy" and (local_b % 2 == 1):
+					continue
 				var pattern_b: Array[int] = [1, 2, 3, 4, 3, 2]
 				lanes_on_beat.append(pattern_b[local_b % pattern_b.size()])
 			else: # drop
+				if diff == "easy" and (local_b % 2 == 1):
+					continue
 				var pattern_d: Array[int] = [1, 3, 2, 4, 1, 4, 2, 3]
 				var primary_lane: int = pattern_d[local_b % pattern_d.size()]
 				lanes_on_beat.append(primary_lane)
-				if local_b == 0 or (allow_chords and local_b == 4 and diff != "easy") or (diff == "hard" and local_b % 4 == 0):
+				if allow_chords and ((local_b == 0) or (local_b == 4) or (diff == "hard" and local_b % 4 == 0)):
 					var second_lane: int = ((primary_lane + 1) % 4) + 1
 					lanes_on_beat.append(second_lane)
 
@@ -495,11 +505,12 @@ static func generate_procedural_chart(
 			phrase_count = 0
 			phrase_target = rng.randi_range(phrase_min, phrase_max)
 
-		var skip_beat: bool = (diff == "easy" and phrase_count > 0 and sec_energy < 0.65 and rng.randf() < 0.35)
+		var skip_beat: bool = (diff == "easy" and phrase_count > 0 and rng.randf() < (0.45 if sec_energy < 0.75 else 0.25))
 		if not skip_beat and (last_end_time < 0.0 or (t - last_end_time) >= min_gap):
 			var lane_a: int = rng.randi_range(1, 4)
 			var make_double: bool = (
-				(sec_energy >= 0.78 and rng.randf() < maxf(0.10, chord_prob))
+				allow_chords
+				and (sec_energy >= 0.78 and rng.randf() < maxf(0.10, chord_prob))
 				and (phrase_count + 1 < phrase_target)
 			)
 			var make_hold: bool = (
@@ -733,7 +744,7 @@ static func _has_valid_telegraph(telegraphs: Array, to_dir: String, note_time: f
 		var td: Dictionary = item as Dictionary
 		if str(td.get("toDir", "")) == to_dir:
 			var tt: float = float(td.get("time", -10.0))
-			if tt >= note_time - 1.25 and tt <= note_time - 0.45:
+			if tt >= note_time - 1.60 and tt <= note_time - 0.45:
 				return true
 	return false
 
@@ -750,7 +761,7 @@ static func _count_notes_near(notes: Array, target_time: float) -> int:
 static func adapt_chart_for_dual_shield(chart: Dictionary) -> Dictionary:
 	var meta_src: Dictionary = chart.get("meta", {}) as Dictionary
 	var diff: String = str(meta_src.get("difficulty", "normal")).to_lower()
-	var color_gap: float = 0.35 if diff == "easy" else (0.24 if diff == "normal" else 0.18)
+	var color_gap: float = 0.55 if diff == "easy" else (0.36 if diff == "normal" else 0.22)
 
 	var src_notes: Array = chart.get("notes", []) as Array
 	var out_notes: Array = []
@@ -773,6 +784,19 @@ static func adapt_chart_for_dual_shield(chart: Dictionary) -> Dictionary:
 			if used_pairs.has(pid):
 				continue
 			used_pairs[pid] = true
+			if diff == "easy":
+				# Easy Dual Shield stays single-bar at a time (no simultaneous two-direction pairs)
+				var single_col: String = "blue" if lane <= 2 else "red"
+				if t - float(last_time_by_color[single_col]) >= color_gap:
+					out_notes.append({
+						"id": out_notes.size() + 1,
+						"time": t,
+						"dir": d,
+						"color": single_col,
+					})
+					last_time_by_color[single_col] = t
+					last_dir_by_color[single_col] = d
+				continue
 			# Turn double pairs into simultaneous Blue + Red bars from TWO different directions
 			var blue_d: String = d
 			var red_d: String = DIRS[(DIRS.find(d) + 1) % 4]

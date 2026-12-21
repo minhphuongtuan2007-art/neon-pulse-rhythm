@@ -7,7 +7,7 @@
     "bpm": 128.0,
     "duration": 45.0,
     "offsetSec": 0.0,
-    "approachTime": 1.7
+    "approachTime": 2.15
   },
   "sections": [
     {
@@ -43,94 +43,109 @@
   ],
   "telegraphs": [
     {
-      "time": 3.516,
-      "toDir": "LEFT",
-      "duration": 0.703
-    },
-    {
       "time": 6.797,
+      "toDir": "DOWN",
+      "duration": 0.703
+    },
+    {
+      "time": 11.953,
+      "toDir": "LEFT",
+      "duration": 0.703
+    },
+    {
+      "time": 17.578,
+      "toDir": "RIGHT",
+      "duration": 0.703
+    },
+    {
+      "time": 19.922,
+      "toDir": "DOWN",
+      "duration": 0.703
+    },
+    {
+      "time": 25.547,
+      "toDir": "LEFT",
+      "duration": 0.703
+    },
+    {
+      "time": 30.938,
+      "toDir": "DOWN",
+      "duration": 0.703
+    },
+    {
+      "time": 34.219,
+      "toDir": "LEFT",
+      "duration": 0.703
+    },
+    {
+      "time": 36.563,
+      "toDir": "DOWN",
+      "duration": 0.703
+    },
+    {
+      "time": 42.891,
       "toDir": "UP",
-      "duration": 0.703
-    },
-    {
-      "time": 8.672,
-      "toDir": "DOWN",
-      "duration": 0.703
-    },
-    {
-      "time": 12.422,
-      "toDir": "RIGHT",
-      "duration": 0.703
-    },
-    {
-      "time": 13.828,
-      "toDir": "DOWN",
-      "duration": 0.703
-    },
-    {
-      "time": 16.172,
-      "toDir": "LEFT",
-      "duration": 0.703
-    },
-    {
-      "time": 18.516,
-      "toDir": "DOWN",
-      "duration": 0.703
-    },
-    {
-      "time": 21.797,
-      "toDir": "RIGHT",
-      "duration": 0.703
-    },
-    {
-      "time": 24.141,
-      "toDir": "LEFT",
-      "duration": 0.703
-    },
-    {
-      "time": 27.188,
-      "toDir": "UP",
-      "duration": 0.703
-    },
-    {
-      "time": 28.828,
-      "toDir": "DOWN",
-      "duration": 0.703
-    },
-    {
-      "time": 31.875,
-      "toDir": "LEFT",
-      "duration": 0.703
-    },
-    {
-      "time": 34.922,
-      "toDir": "RIGHT",
-      "duration": 0.703
-    },
-    {
-      "time": 36.328,
-      "toDir": "DOWN",
-      "duration": 0.703
-    },
-    {
-      "time": 40.078,
-      "toDir": "RIGHT",
       "duration": 0.703
     }
   ],
   "notes": [
     {
       "id": 1,
-      "time": 1.875,
+      "time": 2.344,
       "dir": "UP",
-      "lane": 3,
-      "band": "high-mid",
+      "lane": 1,
+      "band": "bass",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 2,
-      "time": 2.344,
+      "time": 2.812,
+      "dir": "UP",
+      "lane": 4,
+      "band": "treble",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 3,
+      "time": 3.281,
+      "dir": "UP",
+      "lane": 1,
+      "band": "bass",
+      "type": "hold",
+      "duration": 0.586
+    },
+    {
+      "id": 4,
+      "time": 4.219,
+      "dir": "UP",
+      "lane": 1,
+      "band": "bass",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 5,
+      "time": 4.688,
+      "dir": "UP",
+      "lane": 2,
+      "band": "mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 6,
+      "time": 5.156,
+      "dir": "UP",
+      "lane": 2,
+      "band": "mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 7,
+      "time": 5.625,
       "dir": "UP",
       "lane": 3,
       "band": "high-mid",
@@ -138,90 +153,45 @@
       "duration": 0.0
     },
     {
-      "id": 3,
-      "time": 2.812,
-      "dir": "UP",
-      "lane": 1,
-      "band": "bass",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 4,
-      "time": 3.281,
-      "dir": "UP",
-      "lane": 4,
-      "band": "treble",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 5,
-      "time": 3.75,
-      "dir": "UP",
-      "lane": 1,
-      "band": "bass",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 6,
-      "time": 4.219,
-      "dir": "LEFT",
-      "lane": 1,
-      "band": "bass",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 7,
-      "time": 4.688,
-      "dir": "LEFT",
-      "lane": 1,
-      "band": "bass",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
       "id": 8,
-      "time": 5.156,
-      "dir": "LEFT",
-      "lane": 4,
-      "band": "treble",
-      "type": "tap",
-      "duration": 0.0
+      "time": 6.094,
+      "dir": "UP",
+      "lane": 1,
+      "band": "bass",
+      "type": "hold",
+      "duration": 0.586
     },
     {
       "id": 9,
-      "time": 5.625,
-      "dir": "LEFT",
-      "lane": 4,
-      "band": "treble",
+      "time": 7.5,
+      "dir": "DOWN",
+      "lane": 1,
+      "band": "bass",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 10,
-      "time": 6.094,
-      "dir": "LEFT",
-      "lane": 1,
-      "band": "bass",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 11,
-      "time": 6.562,
-      "dir": "LEFT",
+      "time": 7.969,
+      "dir": "DOWN",
       "lane": 4,
       "band": "treble",
       "type": "tap",
       "duration": 0.0
     },
     {
+      "id": 11,
+      "time": 8.438,
+      "dir": "DOWN",
+      "lane": 3,
+      "band": "high-mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
       "id": 12,
-      "time": 7.031,
-      "dir": "LEFT",
+      "time": 8.906,
+      "dir": "DOWN",
       "lane": 3,
       "band": "high-mid",
       "type": "tap",
@@ -229,111 +199,51 @@
     },
     {
       "id": 13,
-      "time": 7.5,
-      "dir": "UP",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 1
+      "time": 9.375,
+      "dir": "DOWN",
+      "lane": 4,
+      "band": "treble",
+      "type": "tap",
+      "duration": 0.0
     },
     {
       "id": 14,
-      "time": 7.5,
-      "dir": "UP",
+      "time": 9.844,
+      "dir": "DOWN",
       "lane": 2,
       "band": "mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 1
+      "type": "tap",
+      "duration": 0.0
     },
     {
       "id": 15,
-      "time": 7.969,
-      "dir": "UP",
-      "lane": 2,
-      "band": "mid",
+      "time": 10.312,
+      "dir": "DOWN",
+      "lane": 3,
+      "band": "high-mid",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 16,
-      "time": 8.438,
-      "dir": "UP",
-      "lane": 3,
-      "band": "high-mid",
+      "time": 10.781,
+      "dir": "DOWN",
+      "lane": 1,
+      "band": "bass",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 17,
-      "time": 8.672,
-      "dir": "UP",
-      "lane": 2,
-      "band": "mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 2
-    },
-    {
-      "id": 18,
-      "time": 8.672,
-      "dir": "UP",
-      "lane": 4,
-      "band": "treble",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 2
-    },
-    {
-      "id": 19,
-      "time": 9.375,
+      "time": 11.25,
       "dir": "DOWN",
       "lane": 1,
       "band": "bass",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 3
-    },
-    {
-      "id": 20,
-      "time": 9.375,
-      "dir": "DOWN",
-      "lane": 4,
-      "band": "treble",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 3
-    },
-    {
-      "id": 21,
-      "time": 9.844,
-      "dir": "DOWN",
-      "lane": 4,
-      "band": "treble",
-      "type": "hold",
-      "duration": 0.586
-    },
-    {
-      "id": 22,
-      "time": 10.781,
-      "dir": "DOWN",
-      "lane": 2,
-      "band": "mid",
       "type": "tap",
       "duration": 0.0
     },
     {
-      "id": 23,
-      "time": 11.25,
-      "dir": "DOWN",
-      "lane": 4,
-      "band": "treble",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 24,
+      "id": 18,
       "time": 11.719,
       "dir": "DOWN",
       "lane": 1,
@@ -342,262 +252,164 @@
       "duration": 0.0
     },
     {
-      "id": 25,
-      "time": 12.188,
-      "dir": "DOWN",
+      "id": 19,
+      "time": 12.656,
+      "dir": "LEFT",
       "lane": 4,
       "band": "treble",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 20,
+      "time": 13.125,
+      "dir": "LEFT",
+      "lane": 1,
+      "band": "bass",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 21,
+      "time": 13.594,
+      "dir": "LEFT",
+      "lane": 4,
+      "band": "treble",
+      "type": "hold",
+      "duration": 0.586
+    },
+    {
+      "id": 22,
+      "time": 14.531,
+      "dir": "LEFT",
+      "lane": 4,
+      "band": "treble",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 23,
+      "time": 15.0,
+      "dir": "LEFT",
+      "lane": 3,
+      "band": "high-mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 24,
+      "time": 15.469,
+      "dir": "LEFT",
+      "lane": 4,
+      "band": "treble",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 25,
+      "time": 15.938,
+      "dir": "LEFT",
+      "lane": 2,
+      "band": "mid",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 26,
-      "time": 12.422,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
+      "time": 16.406,
+      "dir": "LEFT",
+      "lane": 1,
+      "band": "bass",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 27,
-      "time": 13.125,
-      "dir": "RIGHT",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 4
+      "time": 16.875,
+      "dir": "LEFT",
+      "lane": 2,
+      "band": "mid",
+      "type": "tap",
+      "duration": 0.0
     },
     {
       "id": 28,
-      "time": 13.125,
-      "dir": "RIGHT",
+      "time": 17.344,
+      "dir": "LEFT",
       "lane": 2,
       "band": "mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 4
+      "type": "tap",
+      "duration": 0.0
     },
     {
       "id": 29,
-      "time": 13.594,
+      "time": 18.281,
       "dir": "RIGHT",
-      "lane": 4,
-      "band": "treble",
+      "lane": 2,
+      "band": "mid",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 30,
-      "time": 14.062,
+      "time": 18.75,
       "dir": "RIGHT",
-      "lane": 4,
-      "band": "treble",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 5
-    },
-    {
-      "id": 31,
-      "time": 14.062,
-      "dir": "RIGHT",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 5
-    },
-    {
-      "id": 32,
-      "time": 14.531,
-      "dir": "DOWN",
       "lane": 1,
       "band": "bass",
       "type": "tap",
       "duration": 0.0
     },
     {
-      "id": 33,
-      "time": 15.0,
-      "dir": "DOWN",
+      "id": 31,
+      "time": 19.219,
+      "dir": "RIGHT",
+      "lane": 3,
+      "band": "high-mid",
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 1
+    },
+    {
+      "id": 32,
+      "time": 19.219,
+      "dir": "RIGHT",
       "lane": 1,
       "band": "bass",
       "type": "double",
       "duration": 0.0,
-      "pairId": 6
+      "pairId": 1
+    },
+    {
+      "id": 33,
+      "time": 19.688,
+      "dir": "RIGHT",
+      "lane": 3,
+      "band": "high-mid",
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 2
     },
     {
       "id": 34,
-      "time": 15.0,
-      "dir": "DOWN",
+      "time": 19.688,
+      "dir": "RIGHT",
       "lane": 2,
       "band": "mid",
       "type": "double",
       "duration": 0.0,
-      "pairId": 6
+      "pairId": 2
     },
     {
       "id": 35,
-      "time": 15.234,
+      "time": 20.625,
       "dir": "DOWN",
-      "lane": 4,
-      "band": "treble",
+      "lane": 3,
+      "band": "high-mid",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 36,
-      "time": 15.469,
-      "dir": "DOWN",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 37,
-      "time": 15.938,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 38,
-      "time": 16.875,
-      "dir": "LEFT",
-      "lane": 1,
-      "band": "bass",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 39,
-      "time": 17.344,
-      "dir": "LEFT",
-      "lane": 1,
-      "band": "bass",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 40,
-      "time": 17.812,
-      "dir": "LEFT",
-      "lane": 4,
-      "band": "treble",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 41,
-      "time": 18.281,
-      "dir": "LEFT",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 42,
-      "time": 18.516,
-      "dir": "LEFT",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 43,
-      "time": 18.75,
-      "dir": "LEFT",
-      "lane": 2,
-      "band": "mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 7
-    },
-    {
-      "id": 44,
-      "time": 18.75,
-      "dir": "LEFT",
-      "lane": 4,
-      "band": "treble",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 7
-    },
-    {
-      "id": 45,
-      "time": 19.219,
-      "dir": "DOWN",
-      "lane": 4,
-      "band": "treble",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 46,
-      "time": 19.688,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 8
-    },
-    {
-      "id": 47,
-      "time": 19.688,
-      "dir": "DOWN",
-      "lane": 4,
-      "band": "treble",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 8
-    },
-    {
-      "id": 48,
-      "time": 20.156,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 49,
-      "time": 20.391,
-      "dir": "DOWN",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 50,
-      "time": 20.625,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 9
-    },
-    {
-      "id": 51,
-      "time": 20.625,
-      "dir": "DOWN",
-      "lane": 2,
-      "band": "mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 9
-    },
-    {
-      "id": 52,
       "time": 21.094,
       "dir": "DOWN",
       "lane": 3,
@@ -606,18 +418,166 @@
       "duration": 0.0
     },
     {
-      "id": 53,
+      "id": 37,
       "time": 21.562,
       "dir": "DOWN",
+      "lane": 1,
+      "band": "bass",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 38,
+      "time": 22.031,
+      "dir": "DOWN",
+      "lane": 1,
+      "band": "bass",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 39,
+      "time": 22.5,
+      "dir": "DOWN",
+      "lane": 4,
+      "band": "treble",
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 3
+    },
+    {
+      "id": 40,
+      "time": 22.5,
+      "dir": "DOWN",
+      "lane": 1,
+      "band": "bass",
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 3
+    },
+    {
+      "id": 41,
+      "time": 22.969,
+      "dir": "DOWN",
+      "lane": 2,
+      "band": "mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 42,
+      "time": 23.438,
+      "dir": "DOWN",
+      "lane": 2,
+      "band": "mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 43,
+      "time": 23.906,
+      "dir": "DOWN",
+      "lane": 1,
+      "band": "bass",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 44,
+      "time": 24.375,
+      "dir": "DOWN",
+      "lane": 2,
+      "band": "mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 45,
+      "time": 24.844,
+      "dir": "DOWN",
+      "lane": 4,
+      "band": "treble",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 46,
+      "time": 25.312,
+      "dir": "DOWN",
+      "lane": 1,
+      "band": "bass",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 47,
+      "time": 26.25,
+      "dir": "LEFT",
+      "lane": 4,
+      "band": "treble",
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 4
+    },
+    {
+      "id": 48,
+      "time": 26.25,
+      "dir": "LEFT",
+      "lane": 1,
+      "band": "bass",
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 4
+    },
+    {
+      "id": 49,
+      "time": 26.719,
+      "dir": "LEFT",
+      "lane": 3,
+      "band": "high-mid",
+      "type": "hold",
+      "duration": 0.586
+    },
+    {
+      "id": 50,
+      "time": 27.656,
+      "dir": "LEFT",
       "lane": 3,
       "band": "high-mid",
       "type": "tap",
       "duration": 0.0
     },
     {
+      "id": 51,
+      "time": 28.125,
+      "dir": "LEFT",
+      "lane": 4,
+      "band": "treble",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 52,
+      "time": 28.594,
+      "dir": "LEFT",
+      "lane": 3,
+      "band": "high-mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 53,
+      "time": 29.062,
+      "dir": "LEFT",
+      "lane": 4,
+      "band": "treble",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
       "id": 54,
-      "time": 22.031,
-      "dir": "DOWN",
+      "time": 29.531,
+      "dir": "LEFT",
       "lane": 4,
       "band": "treble",
       "type": "tap",
@@ -625,75 +585,75 @@
     },
     {
       "id": 55,
-      "time": 22.5,
-      "dir": "RIGHT",
-      "lane": 1,
-      "band": "bass",
+      "time": 30.0,
+      "dir": "LEFT",
+      "lane": 2,
+      "band": "mid",
       "type": "double",
       "duration": 0.0,
-      "pairId": 10
+      "pairId": 5
     },
     {
       "id": 56,
-      "time": 22.5,
-      "dir": "RIGHT",
-      "lane": 4,
-      "band": "treble",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 10
-    },
-    {
-      "id": 57,
-      "time": 22.734,
-      "dir": "RIGHT",
-      "lane": 1,
-      "band": "bass",
-      "type": "hold",
-      "duration": 0.586
-    },
-    {
-      "id": 58,
-      "time": 23.906,
-      "dir": "RIGHT",
-      "lane": 4,
-      "band": "treble",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 11
-    },
-    {
-      "id": 59,
-      "time": 23.906,
-      "dir": "RIGHT",
+      "time": 30.0,
+      "dir": "LEFT",
       "lane": 3,
       "band": "high-mid",
       "type": "double",
       "duration": 0.0,
-      "pairId": 11
+      "pairId": 5
+    },
+    {
+      "id": 57,
+      "time": 30.469,
+      "dir": "LEFT",
+      "lane": 1,
+      "band": "bass",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 58,
+      "time": 30.938,
+      "dir": "LEFT",
+      "lane": 3,
+      "band": "high-mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 59,
+      "time": 31.641,
+      "dir": "DOWN",
+      "lane": 2,
+      "band": "mid",
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 6
     },
     {
       "id": 60,
-      "time": 24.141,
-      "dir": "RIGHT",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
+      "time": 31.641,
+      "dir": "DOWN",
+      "lane": 3,
+      "band": "high-mid",
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 6
     },
     {
       "id": 61,
-      "time": 24.375,
-      "dir": "RIGHT",
+      "time": 32.344,
+      "dir": "DOWN",
       "lane": 4,
       "band": "treble",
-      "type": "tap",
-      "duration": 0.0
+      "type": "hold",
+      "duration": 0.586
     },
     {
       "id": 62,
-      "time": 24.844,
-      "dir": "LEFT",
+      "time": 33.281,
+      "dir": "DOWN",
       "lane": 1,
       "band": "bass",
       "type": "tap",
@@ -701,8 +661,8 @@
     },
     {
       "id": 63,
-      "time": 25.312,
-      "dir": "LEFT",
+      "time": 33.75,
+      "dir": "DOWN",
       "lane": 4,
       "band": "treble",
       "type": "tap",
@@ -710,106 +670,94 @@
     },
     {
       "id": 64,
-      "time": 25.781,
-      "dir": "LEFT",
+      "time": 34.219,
+      "dir": "DOWN",
       "lane": 2,
       "band": "mid",
-      "type": "tap",
-      "duration": 0.0
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 7
     },
     {
       "id": 65,
-      "time": 26.25,
-      "dir": "LEFT",
+      "time": 34.219,
+      "dir": "DOWN",
       "lane": 4,
       "band": "treble",
-      "type": "tap",
-      "duration": 0.0
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 7
     },
     {
       "id": 66,
-      "time": 26.484,
+      "time": 34.922,
       "dir": "LEFT",
-      "lane": 1,
-      "band": "bass",
+      "lane": 2,
+      "band": "mid",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 67,
-      "time": 26.719,
-      "dir": "LEFT",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 68,
-      "time": 27.188,
+      "time": 35.625,
       "dir": "LEFT",
       "lane": 1,
       "band": "bass",
-      "type": "tap",
-      "duration": 0.0
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 8
+    },
+    {
+      "id": 68,
+      "time": 35.625,
+      "dir": "LEFT",
+      "lane": 4,
+      "band": "treble",
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 8
     },
     {
       "id": 69,
-      "time": 27.891,
-      "dir": "UP",
-      "lane": 3,
-      "band": "high-mid",
+      "time": 36.094,
+      "dir": "LEFT",
+      "lane": 2,
+      "band": "mid",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 70,
-      "time": 28.125,
-      "dir": "UP",
-      "lane": 4,
-      "band": "treble",
-      "type": "tap",
-      "duration": 0.0
+      "time": 36.562,
+      "dir": "LEFT",
+      "lane": 2,
+      "band": "mid",
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 9
     },
     {
       "id": 71,
-      "time": 28.594,
-      "dir": "UP",
+      "time": 36.562,
+      "dir": "LEFT",
       "lane": 4,
       "band": "treble",
-      "type": "tap",
-      "duration": 0.0
+      "type": "double",
+      "duration": 0.0,
+      "pairId": 9
     },
     {
       "id": 72,
-      "time": 29.062,
-      "dir": "UP",
-      "lane": 4,
-      "band": "treble",
+      "time": 37.266,
+      "dir": "DOWN",
+      "lane": 2,
+      "band": "mid",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 73,
-      "time": 29.531,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 74,
-      "time": 29.766,
-      "dir": "DOWN",
-      "lane": 4,
-      "band": "treble",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 75,
-      "time": 30.0,
+      "time": 37.969,
       "dir": "DOWN",
       "lane": 1,
       "band": "bass",
@@ -817,44 +765,44 @@
       "duration": 0.0
     },
     {
-      "id": 76,
-      "time": 30.469,
+      "id": 74,
+      "time": 38.438,
       "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
+      "lane": 1,
+      "band": "bass",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 75,
+      "time": 38.906,
+      "dir": "DOWN",
+      "lane": 2,
+      "band": "mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
+      "id": 76,
+      "time": 39.375,
+      "dir": "DOWN",
+      "lane": 2,
+      "band": "mid",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 77,
-      "time": 30.938,
+      "time": 39.844,
       "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
+      "lane": 2,
+      "band": "mid",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 78,
-      "time": 31.406,
-      "dir": "DOWN",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 79,
-      "time": 31.641,
-      "dir": "DOWN",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 80,
-      "time": 31.875,
+      "time": 40.312,
       "dir": "DOWN",
       "lane": 4,
       "band": "treble",
@@ -862,8 +810,26 @@
       "duration": 0.0
     },
     {
+      "id": 79,
+      "time": 40.781,
+      "dir": "DOWN",
+      "lane": 2,
+      "band": "mid",
+      "type": "hold",
+      "duration": 0.586
+    },
+    {
+      "id": 80,
+      "time": 41.719,
+      "dir": "DOWN",
+      "lane": 2,
+      "band": "mid",
+      "type": "tap",
+      "duration": 0.0
+    },
+    {
       "id": 81,
-      "time": 32.109,
+      "time": 42.188,
       "dir": "DOWN",
       "lane": 3,
       "band": "high-mid",
@@ -872,8 +838,8 @@
     },
     {
       "id": 82,
-      "time": 32.578,
-      "dir": "LEFT",
+      "time": 42.656,
+      "dir": "DOWN",
       "lane": 2,
       "band": "mid",
       "type": "tap",
@@ -881,277 +847,19 @@
     },
     {
       "id": 83,
-      "time": 32.812,
-      "dir": "LEFT",
-      "lane": 2,
-      "band": "mid",
+      "time": 43.594,
+      "dir": "UP",
+      "lane": 1,
+      "band": "bass",
       "type": "tap",
       "duration": 0.0
     },
     {
       "id": 84,
-      "time": 33.281,
-      "dir": "LEFT",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 85,
-      "time": 33.516,
-      "dir": "LEFT",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 86,
-      "time": 33.75,
-      "dir": "LEFT",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 87,
-      "time": 34.219,
-      "dir": "LEFT",
-      "lane": 4,
-      "band": "treble",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 12
-    },
-    {
-      "id": 88,
-      "time": 34.219,
-      "dir": "LEFT",
-      "lane": 1,
-      "band": "bass",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 12
-    },
-    {
-      "id": 89,
-      "time": 34.688,
-      "dir": "LEFT",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 90,
-      "time": 34.922,
-      "dir": "LEFT",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 91,
-      "time": 35.625,
-      "dir": "RIGHT",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 92,
-      "time": 35.859,
-      "dir": "RIGHT",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 13
-    },
-    {
-      "id": 93,
-      "time": 35.859,
-      "dir": "RIGHT",
-      "lane": 4,
-      "band": "treble",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 13
-    },
-    {
-      "id": 94,
-      "time": 36.094,
-      "dir": "RIGHT",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 95,
-      "time": 37.031,
-      "dir": "DOWN",
-      "lane": 4,
-      "band": "treble",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 14
-    },
-    {
-      "id": 96,
-      "time": 37.031,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "double",
-      "duration": 0.0,
-      "pairId": 14
-    },
-    {
-      "id": 97,
-      "time": 37.5,
-      "dir": "DOWN",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 98,
-      "time": 37.969,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 99,
-      "time": 38.438,
-      "dir": "DOWN",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 100,
-      "time": 38.906,
-      "dir": "DOWN",
-      "lane": 4,
-      "band": "treble",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 101,
-      "time": 39.375,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 102,
-      "time": 39.609,
-      "dir": "DOWN",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 103,
-      "time": 39.844,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 104,
-      "time": 40.312,
-      "dir": "DOWN",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 105,
-      "time": 40.781,
-      "dir": "RIGHT",
-      "lane": 1,
-      "band": "bass",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 106,
-      "time": 41.25,
-      "dir": "RIGHT",
-      "lane": 4,
-      "band": "treble",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 107,
-      "time": 41.719,
-      "dir": "RIGHT",
-      "lane": 3,
-      "band": "high-mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 108,
-      "time": 42.188,
-      "dir": "RIGHT",
-      "lane": 4,
-      "band": "treble",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 109,
-      "time": 42.656,
-      "dir": "RIGHT",
-      "lane": 1,
-      "band": "bass",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 110,
-      "time": 43.125,
-      "dir": "RIGHT",
-      "lane": 1,
-      "band": "bass",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 111,
-      "time": 43.594,
-      "dir": "RIGHT",
-      "lane": 2,
-      "band": "mid",
-      "type": "tap",
-      "duration": 0.0
-    },
-    {
-      "id": 112,
       "time": 44.062,
-      "dir": "RIGHT",
-      "lane": 1,
-      "band": "bass",
+      "dir": "UP",
+      "lane": 4,
+      "band": "treble",
       "type": "tap",
       "duration": 0.0
     }

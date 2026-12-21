@@ -16,7 +16,7 @@ func _assert(cond: bool, msg: String) -> void:
 func _run() -> void:
 	print("=== Neon Pulse 4x4 Headless Smoke Test ===")
 
-	# 1. Validate demo charts for all 3 difficulties (and assert doubles + holds exist)
+	# 1. Validate demo charts for all 3 difficulties (Easy = tap+hold only; Normal/Hard = tap+double+hold)
 	for diff in ["easy", "normal", "hard"]:
 		var chart: Dictionary = BeatmapData.generate_demo_chart(diff)
 		var errs: Array[String] = BeatmapData.validate_chart(chart)
@@ -33,7 +33,10 @@ func _run() -> void:
 		for e in errs:
 			print("    ERR: " + e)
 		_assert(n_arr.size() >= 15, "demo chart %s has too few notes" % diff)
-		_assert(d_cnt >= 2, "demo chart %s missing double notes" % diff)
+		if diff == "easy":
+			_assert(d_cnt == 0, "demo chart easy should have no double notes")
+		else:
+			_assert(d_cnt >= 2, "demo chart %s missing double notes" % diff)
 		_assert(h_cnt >= 1, "demo chart %s missing hold notes" % diff)
 		_assert(errs.is_empty(), "demo chart %s failed validation (%d errors)" % [diff, errs.size()])
 
@@ -53,7 +56,10 @@ func _run() -> void:
 		print("  procedural chart [%s]: %d notes (%d double-notes, %d holds), %d errors" % [diff, p_arr.size(), pd_cnt, ph_cnt, p_errs.size()])
 		for e in p_errs:
 			print("    ERR: " + e)
-		_assert(pd_cnt >= 2, "procedural chart %s missing double notes" % diff)
+		if diff == "easy":
+			_assert(pd_cnt == 0, "procedural chart easy should have no double notes")
+		else:
+			_assert(pd_cnt >= 2, "procedural chart %s missing double notes" % diff)
 		_assert(ph_cnt >= 1, "procedural chart %s missing hold notes" % diff)
 		_assert(p_errs.is_empty(), "procedural chart %s failed validation" % diff)
 
@@ -84,6 +90,11 @@ func _run() -> void:
 	_assert(main_node.get("hud") != null, "hud @onready null")
 	_assert(main_node.get("music_player") != null, "music_player @onready null")
 
+	# Explicitly test Normal difficulty (default is now Easy for newcomers)
+	main_node.call("set_no_fail", false)
+	main_node.call("set_relax_empty", false)
+	main_node.call("set_speed_scale", 1.0)
+	main_node.call("_on_difficulty_changed", "normal")
 	main_node.call("start_game")
 	await process_frame
 	_assert(int(main_node.call("get_game_state")) == 1, "expected COUNTDOWN state after start_game()")
@@ -107,20 +118,45 @@ func _run() -> void:
 	_assert(int(stats["score"]) == 300, "expected score 300, got %d" % int(stats["score"]))
 	_assert(int(stats["combo"]) == 1, "expected combo 1, got %d" % int(stats["combo"]))
 
-	# Verify miss deduction
+	# Verify miss deduction (Normal = -6 HP)
 	main_node.call("_register_miss", rt_notes[1] as Dictionary)
 	var stats2: Dictionary = main_node.call("get_stats") as Dictionary
 	_assert(int(stats2["combo"]) == 0, "expected combo reset to 0 on miss")
-	_assert(is_equal_approx(float(stats2["hp"]), 90.0), "expected hp 90 after 1 miss, got %.1f" % float(stats2["hp"]))
+	_assert(is_equal_approx(float(stats2["hp"]), 94.0), "expected hp 94 after 1 Normal miss, got %.1f" % float(stats2["hp"]))
 
-	# Verify empty shot counts as a MISS (increments miss, resets combo, drains 10 HP)
+	# Verify 100ms post-hit grace window on empty shot vs MISS after grace (Normal = -6 HP)
+	# Use a lane guaranteed empty at current _song_time (or far ahead after demo end)
+	var empty_lane: int = -1
+	for cand_lane in [1, 2, 3, 4]:
+		var has_visible: bool = false
+		for n_item in rt_notes:
+			var nd_chk: Dictionary = n_item as Dictionary
+			if str(nd_chk.get("state", "pending")) == "pending" and str(nd_chk.get("dir", "")) == first_dir and int(nd_chk.get("lane", 0)) == cand_lane:
+				var dt_chk: float = float(nd_chk.get("time", 0.0)) - first_time
+				if dt_chk <= float(main_node.get("_approach_time")) + 0.30 and dt_chk >= -0.18:
+					has_visible = true
+					break
+		if not has_visible:
+			empty_lane = cand_lane
+			break
+	var grace_time: float = first_time if empty_lane > 0 else 44.5
+	if empty_lane < 0:
+		empty_lane = 1
+	main_node.set("_song_time", grace_time)
+	var lht_map: Dictionary = main_node.get("_last_hit_time_by_lane") as Dictionary
+	lht_map[empty_lane] = grace_time
+	var grace_j: String = str(main_node.call("fire_lane", empty_lane))
+	_assert(grace_j == "GRACE", "expected GRACE on empty double-tap within 100ms, got " + grace_j)
+
+	# Advance past 100ms grace and verify empty shot counts as a MISS (drains 6 HP on Normal)
+	main_node.set("_song_time", grace_time + 0.25)
 	var miss_before: int = int(stats2["miss"])
-	var empty_j: String = str(main_node.call("fire_lane", first_lane))
-	_assert(empty_j == "MISS", "expected MISS when shot hits no note, got " + empty_j)
+	var empty_j: String = str(main_node.call("fire_lane", empty_lane))
+	_assert(empty_j == "MISS", "expected MISS when shot hits no note after grace, got " + empty_j)
 	var stats3: Dictionary = main_node.call("get_stats") as Dictionary
 	_assert(int(stats3["miss"]) == miss_before + 1, "empty shot should increment miss count")
 	_assert(int(stats3["combo"]) == 0, "empty shot should reset combo to 0")
-	_assert(is_equal_approx(float(stats3["hp"]), 80.0), "empty shot should drain 10 HP (expected 80.0), got %.1f" % float(stats3["hp"]))
+	_assert(is_equal_approx(float(stats3["hp"]), 88.0), "empty shot should drain 6 HP on Normal (expected 88.0), got %.1f" % float(stats3["hp"]))
 
 	# Verify early-lane shooting (destroy visible tap note far before Strike Zone)
 	var early_n: Dictionary = {}
@@ -196,8 +232,27 @@ func _run() -> void:
 	main_node.call("step_holds", 0.08)
 	main_node.call("release_lane", int(h2["lane"]))
 	_assert(str(h2["state"]) == "miss", "releasing hold early should mark 'miss'")
-	_assert(is_equal_approx(float((main_node.call("get_stats") as Dictionary)["hp"]), hp_before_break - 10.0), "broken hold should drain 10 HP")
+	_assert(is_equal_approx(float((main_node.call("get_stats") as Dictionary)["hp"]), hp_before_break - 6.0), "broken hold should drain 6 HP on Normal")
 	print("  hold note verified: full clear + early-release break")
+
+	# Verify assist mods (Relax empty shot, No-Fail prevents Game Over, 0.75x Speed)
+	main_node.call("set_relax_empty", true)
+	var relax_j: String = str(main_node.call("fire_lane", 1))
+	_assert(relax_j == "EMPTY", "Relax mode should forgive empty shot as EMPTY, got " + relax_j)
+	main_node.call("set_relax_empty", false)
+
+	main_node.call("set_speed_scale", 0.75)
+	_assert(is_equal_approx((main_node.get("music_player") as AudioStreamPlayer).pitch_scale, 0.75), "0.75x speed should set music_player.pitch_scale = 0.75")
+	main_node.call("set_speed_scale", 1.0)
+
+	main_node.call("set_no_fail", true)
+	main_node.set("_hp", 2.0)
+	main_node.set("_song_time", float(h2["time"]) + 10.0)
+	var nf_j: String = str(main_node.call("fire_lane", 1))
+	_assert(nf_j == "MISS", "No-Fail still registers MISS")
+	_assert(int(main_node.call("get_game_state")) == 2, "No-Fail must prevent Game Over at 0 HP")
+	main_node.call("set_no_fail", false)
+	print("  assist mods verified: grace, relax, 0.75x speed, no-fail")
 
 	# Verify Keybind Settings (defaults, rebind, conflict swap, preset, reset)
 	main_node.call("reset_keybinds")
@@ -275,11 +330,13 @@ func _run() -> void:
 	_assert(str((rt_shield[0] as Dictionary)["state"]) == "hit", "Blue bar should accept Blue note")
 	_assert(int((main_node.call("get_stats") as Dictionary)["score"]) == 300, "Dual Shield block should award 300 pts")
 
-	# Move Blue bar to LEFT where Red note arrives -> must reject as WRONG COLOR miss
+	# Move Blue bar to LEFT where Red note arrives -> forgiven inside 130ms grace, rejected past 130ms!
 	main_node.call("set_blue_dir", "LEFT")
 	main_node.call("evaluate_shield_arrival_at", 3.10)
-	_assert(str((rt_shield[1] as Dictionary)["state"]) == "miss", "Blue bar must reject Red note")
-	_assert(is_equal_approx(float((main_node.call("get_stats") as Dictionary)["hp"]), 90.0), "Wrong color block should drain 10 HP")
+	_assert(str((rt_shield[1] as Dictionary)["state"]) == "pending", "Dual Shield should forgive within 130ms grace")
+	main_node.call("evaluate_shield_arrival_at", 3.15)
+	_assert(str((rt_shield[1] as Dictionary)["state"]) == "miss", "Blue bar must reject Red note past 130ms grace")
+	_assert(is_equal_approx(float((main_node.call("get_stats") as Dictionary)["hp"]), 94.0), "Wrong color block should drain 6 HP on Normal")
 
 	# Red bar stays on DOWN where Red note arrives -> accepted!
 	main_node.call("evaluate_shield_arrival_at", 4.0)

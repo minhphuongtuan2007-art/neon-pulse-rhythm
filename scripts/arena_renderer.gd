@@ -31,6 +31,7 @@ const COLOR_SHIELD_RED: Color = Color("#FF2A55")
 var game_mode: String = "shooter" # "shooter" | "dual_shield"
 var facing_dir: String = "UP"
 var lane_key_labels: Array[String] = ["1", "2", "3", "4"]
+var aim_key_labels: Dictionary = {"UP": "W/↑", "RIGHT": "D/→", "DOWN": "S/↓", "LEFT": "A/←"}
 var blue_dir: String = "UP"
 var red_dir: String = "RIGHT"
 var shield_notes: Array = [] # Array of Dictionary: {id, time, dir, color, state}
@@ -430,24 +431,42 @@ func _draw_telegraphs(center: Vector2) -> void:
 		var outer: float = ARM_OUTER_DIST
 		var inner: float = CORE_HALF + 16.0
 		var edge_col: Color = Color("#FFD60A")
-		edge_col.a = pulse * 0.65
+		edge_col.a = pulse * 0.85
 		var a0: Vector2 = center + dv * inner - perp * (HALF_ARM_WIDTH + 4.0)
 		var a1: Vector2 = center + dv * outer - perp * (HALF_ARM_WIDTH + 4.0)
 		var b0: Vector2 = center + dv * inner + perp * (HALF_ARM_WIDTH + 4.0)
 		var b1: Vector2 = center + dv * outer + perp * (HALF_ARM_WIDTH + 4.0)
-		draw_line(a0, a1, edge_col, 4.5)
-		draw_line(b0, b1, edge_col, 4.5)
+		draw_line(a0, a1, edge_col, 5.5)
+		draw_line(b0, b1, edge_col, 5.5)
 
-		# Animated chevrons traveling inward
-		for k in range(2):
-			var cu: float = fmod(u * 1.8 + float(k) * 0.5, 1.0)
+		# Animated chevrons traveling inward (3 high-visibility waves)
+		for k in range(3):
+			var cu: float = fmod(u * 2.0 + float(k) / 3.0, 1.0)
 			var cdist: float = lerpf(outer - 18.0, STRIKE_DIST + 16.0, cu)
 			var tip: Vector2 = center + dv * (cdist - 16.0)
-			var wing_l: Vector2 = center + dv * cdist - perp * 28.0
-			var wing_r: Vector2 = center + dv * cdist + perp * 28.0
+			var wing_l: Vector2 = center + dv * cdist - perp * 30.0
+			var wing_r: Vector2 = center + dv * cdist + perp * 30.0
 			var c_col: Color = Color("#FFD60A")
-			c_col.a = (1.0 - cu * 0.5) * pulse * 0.9
-			draw_polyline(PackedVector2Array([wing_l, tip, wing_r]), c_col, 4.0, true)
+			c_col.a = (1.0 - cu * 0.45) * pulse * 0.95
+			draw_polyline(PackedVector2Array([wing_l, tip, wing_r]), c_col, 4.5, true)
+
+		# Directional warning pill with bound aim key near outer gate
+		if _ui_font != null:
+			var arrow_glyph: String = "▲"
+			if to_dir == "RIGHT":
+				arrow_glyph = "▶"
+			elif to_dir == "DOWN":
+				arrow_glyph = "▼"
+			elif to_dir == "LEFT":
+				arrow_glyph = "◀"
+			var key_txt: String = str(aim_key_labels.get(to_dir, to_dir))
+			var pill_txt: String = "%s %s [%s]" % [arrow_glyph, to_dir, key_txt]
+			var pill_pos: Vector2 = center + dv * (outer - 34.0)
+			var pill_w: float = maxf(76.0, float(pill_txt.length()) * 7.2 + 12.0)
+			var pill_rect: Rect2 = Rect2(pill_pos - Vector2(pill_w * 0.5, 11.0), Vector2(pill_w, 22.0))
+			draw_rect(pill_rect, Color(0.06, 0.04, 0.01, 0.88), true)
+			draw_rect(pill_rect, edge_col, false, 1.8)
+			draw_string(_ui_font, pill_pos + Vector2(-float(pill_txt.length()) * 3.5, 4.5), pill_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#FFE875"))
 
 
 func _draw_notes() -> void:
@@ -501,8 +520,9 @@ func _draw_notes() -> void:
 
 			# Diamond tail cap
 			_draw_diamond(tail_pos, 6.5, col, Color("#E8FFFF"), alpha)
-			# Bold head prism
+			# Bold head prism + bound key badge
 			_draw_note_prism(dir_name, head_pos, col, alpha, 1.25 if st == "holding" else 1.15)
+			_draw_note_key_badge(head_pos, lane, alpha)
 		else:
 			var dt: float = n_time - song_time
 			if dt > safe_approach or dt < -0.15:
@@ -559,8 +579,29 @@ func _draw_notes() -> void:
 			var rim: Color = Color("#E8FFFF") if st == "primed" else Color("#FFD60A")
 			_draw_diamond(pos, 10.5, col, rim, alpha)
 			_draw_note_prism(dir_name, pos, col, alpha, 1.1)
+			_draw_note_key_badge(pos, lane, alpha)
 		else:
 			_draw_note_prism(dir_name, pos, col, alpha, 1.0)
+			_draw_note_key_badge(pos, lane, alpha)
+
+
+func _draw_note_key_badge(pos: Vector2, lane: int, alpha: float) -> void:
+	if _ui_font == null:
+		return
+	var idx: int = clampi(lane - 1, 0, lane_key_labels.size() - 1)
+	var lbl: String = lane_key_labels[idx] if idx >= 0 and idx < lane_key_labels.size() else str(lane)
+	if lbl.length() > 3:
+		lbl = lbl.substr(0, 3)
+	var bw: float = maxf(16.0, float(lbl.length()) * 7.0 + 6.0)
+	var bh: float = 15.0
+	var rect: Rect2 = Rect2(pos - Vector2(bw * 0.5, bh * 0.5), Vector2(bw, bh))
+	var bg_c: Color = Color(0.02, 0.03, 0.08, 0.88 * alpha)
+	var rim_c: Color = LANE_COLORS[clampi(lane - 1, 0, 3)]
+	rim_c.a = 0.90 * alpha
+	var txt_c: Color = Color(0.95, 1.0, 1.0, alpha)
+	draw_rect(rect, bg_c, true)
+	draw_rect(rect, rim_c, false, 1.3)
+	draw_string(_ui_font, pos + Vector2(-float(lbl.length()) * 3.3, 4.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, txt_c)
 
 
 func _draw_note_prism(dir_name: String, pos: Vector2, col: Color, alpha: float, scale_f: float) -> void:
