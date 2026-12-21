@@ -409,6 +409,27 @@ func _run() -> void:
 	_assert(a_vfx.streak_combo == 0 and (a_vfx.get("_fire_particles") as Array).is_empty(), "clear_effects should reset streak fire")
 	print("  streak fire VFX verified: tiers 0-3, particles & reset")
 
+	# Verify Note Volume slider wiring (separate from Music/SFX buses)
+	main_node.call("set_note_volume", 0.0)
+	var hit_p: AudioStreamPlayer = main_node.get("sfx_hit") as AudioStreamPlayer
+	_assert(hit_p.volume_db <= -79.0, "sfx_hit should mute at note_vol 0.0")
+	main_node.call("set_note_volume", 0.5)
+	_assert(is_equal_approx(hit_p.volume_db, linear_to_db(0.5)), "sfx_hit volume_db should match linear_to_db(0.5)")
+	main_node.call("set_note_volume", 0.9)
+	print("  note volume verified: 0% mute & 50% linear dB")
+
+	# Verify Pause -> Continue triggers 3-2-1 countdown before returning to PLAYING
+	main_node.set("_state", 2) # PLAYING
+	main_node.call("_toggle_pause")
+	_assert(int(main_node.call("get_game_state")) == 3, "expected PAUSED (3) after first _toggle_pause()")
+	main_node.call("_toggle_pause")
+	_assert(int(main_node.call("get_game_state")) == 1 and bool(main_node.get("_resuming_from_pause")), "expected COUNTDOWN (1) with _resuming_from_pause on Continue")
+	main_node.call("_process", 0.7)
+	main_node.call("_process", 0.7)
+	main_node.call("_process", 0.7)
+	_assert(int(main_node.call("get_game_state")) == 2 and not bool(main_node.get("_resuming_from_pause")), "expected PLAYING (2) after 3-2-1 resume countdown")
+	print("  resume countdown verified: PAUSED -> 3-2-1 -> PLAYING")
+
 	main_node.call("set_game_mode", "shooter")
 	main_node.call("reset_keybinds")
 	main_node.queue_free()

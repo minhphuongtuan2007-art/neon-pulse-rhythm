@@ -5,7 +5,7 @@ A neon futuristic rhythm game built in **Godot 4.8** featuring two distinct game
 Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synthwave track (no external audio required).
 
 ## Download Playable Build (Windows x64)
-- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (v1.3.0, self-contained Godot 4.8 release build, no installation required)
+- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (v1.4.0, self-contained Godot 4.8 release build, no installation required)
 - **How to run:**
   1. Extract `NeonPulse4x4-Windows-x64.zip`.
   2. Run `NeonPulse4x4/NeonPulse4x4.exe`.
@@ -33,7 +33,8 @@ Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synth
 ## UI & Features
 - **osu!-inspired 5-screen UI suite:** Main Menu with beat-pulsing emblem, Song Select Carousel with top-5 local leaderboards & expandable difficulty cards, Gameplay HUD with radial progress ring & live key overlay, Pause menu, and Ranking Results screen.
 - **Slide-out Settings Drawer:** Rebindable keys (with built-in presets such as `arrows_zxcv` and `wasd_jkl`), Music/SFX volume sliders, audio offset tuning, Reduced Motion toggle, and **Assist & Difficulty** controls.
-- **Neon Fire Streak VFX (v1.3.0):** Multi-tier combo flames ignite around the center core, bottom edge, note shatters, and combo HUD as your streak climbs (**10+** `ON FIRE` gold, **25+** `BLAZING` flame orange with rising ambient embers, **50+** `OVERDRIVE` pink/cyan plasma) — works in both 4×4 Shooter and Dual Shield, with Reduced Motion support.
+- **HDR Bright Notes & Clean Core (v1.4.0):** Boosted neon HDR note glow across Shooter (tap/double/hold) and Dual Shield bars, kept the center shoot block clear of flames (streak fire stays on screen edges, bottom glow, embers, and HUD badges), added a dedicated **Note Vol** slider in Settings, and added focus-out auto-pause with a **3–2–1 countdown** on Continue/Resume.
+- **Neon Fire Streak VFX (v1.3.0):** Multi-tier combo flames along the bottom/side edges, note shatters, and combo HUD as your streak climbs (**10+** `ON FIRE` gold, **25+** `BLAZING` flame orange with rising ambient embers, **50+** `OVERDRIVE` pink/cyan plasma) — works in both 4×4 Shooter and Dual Shield, with Reduced Motion support.
 - **Built-in Audio-Synced MP3 Charting (v1.2.0):** Drop any `.mp3` into the game (or `songs/` folder) and `AudioAnalyzer` automatically decodes it in pure GDScript to detect BPM, beat phase, energy sections, onsets, sustained holds, and 4-band frequency lanes — no Python or `ffmpeg` required!
 - **Melodic Rhythm Lock (*Neon Drive*):** Demo synthwave audio and beatmap are locked 1:1 to section downbeats (`DROP 1 @ 18.75s`, `DROP 2 @ 30.0s`), audible lead melody hooks, drop crashes (`2×` doubles on Normal/Hard), and sustained pad holds.
 - **Accessibility & Difficulty Balance (v1.1.0):**

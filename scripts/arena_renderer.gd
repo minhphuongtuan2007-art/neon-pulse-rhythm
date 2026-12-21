@@ -108,21 +108,18 @@ func get_streak_tier() -> int:
 func spawn_streak_ignition(tier: int) -> void:
 	if reduced_motion or tier <= 0:
 		return
-	var center: Vector2 = get_arena_center()
-	var base_r: float = SHIELD_BOX_HALF if game_mode == "dual_shield" else CORE_HALF
-	var count: int = 16 + tier * 8
+	var vp: Vector2 = get_viewport_rect().size
+	var count: int = 18 + tier * 10
 	for i in range(count):
-		var ang: float = (TAU * float(i) / float(count)) + randf_range(-0.18, 0.18)
-		var dir_v: Vector2 = Vector2(cos(ang), sin(ang))
-		var spd: float = randf_range(120.0, 230.0 + float(tier) * 55.0)
+		var x: float = lerpf(36.0, maxf(72.0, vp.x - 36.0), float(i) / float(maxi(1, count - 1)))
 		var col: Color = Color("#FFD60A") if tier == 1 else (Color("#FF6B1A") if tier == 2 else (Color("#FF2A85") if i % 2 == 0 else Color("#00F0FF")))
 		if _fire_particles.size() < 140:
 			_fire_particles.append({
-				"pos": center + dir_v * base_r,
-				"vel": dir_v * spd + Vector2(0.0, -45.0),
-				"size": randf_range(6.0, 12.0 + float(tier) * 1.8),
-				"life": randf_range(0.36, 0.62),
-				"max_life": 0.62,
+				"pos": Vector2(x + randf_range(-16.0, 16.0), vp.y + 4.0),
+				"vel": Vector2(randf_range(-35.0, 35.0), -randf_range(140.0, 240.0 + float(tier) * 55.0)),
+				"size": randf_range(6.5, 12.5 + float(tier) * 2.0),
+				"life": randf_range(0.40, 0.72),
+				"max_life": 0.72,
 				"phase": randf_range(0.0, TAU),
 				"tier": tier,
 				"color": col,
@@ -339,30 +336,27 @@ func _process(delta: float) -> void:
 	_fire_intensity = lerpf(_fire_intensity, target_fire, minf(1.0, delta * 5.0))
 
 	if _fire_intensity > 0.05 and not reduced_motion:
-		var spawn_rate: float = 16.0 + _fire_intensity * 42.0
+		var spawn_rate: float = 14.0 + _fire_intensity * 36.0
 		_fire_spawn_accum += delta * spawn_rate
 		var vp: Vector2 = get_viewport_rect().size
-		var center: Vector2 = vp * 0.5
-		var half_sz: float = SHIELD_BOX_HALF if game_mode == "dual_shield" else CORE_HALF
 		while _fire_spawn_accum >= 1.0:
 			_fire_spawn_accum -= 1.0
 			if _fire_particles.size() >= 140:
 				break
-			var edge_x: float = randf_range(-half_sz, half_sz)
-			var edge_y: float = randf_range(-half_sz * 0.7, half_sz * 0.55)
-			var spawn_pos: Vector2 = center + Vector2(edge_x, edge_y)
-			var rise_spd: float = randf_range(55.0, 130.0 + _fire_intensity * 75.0)
-			if tier >= 2 and randf() < 0.34:
-				# Ambient rising screen-bottom embers at Blazing / Overdrive
-				spawn_pos = Vector2(randf_range(24.0, maxf(48.0, vp.x - 24.0)), vp.y + 6.0)
-				rise_spd = randf_range(95.0, 210.0)
+			var spawn_pos: Vector2 = Vector2(randf_range(24.0, maxf(48.0, vp.x - 24.0)), vp.y + 6.0)
+			var rise_spd: float = randf_range(85.0, 185.0 + _fire_intensity * 65.0)
+			if tier >= 2 and randf() < 0.25:
+				# Outer left/right side embers (never over the center shoot block)
+				var left_side: bool = randf() < 0.5
+				spawn_pos = Vector2(randf_range(12.0, 88.0) if left_side else randf_range(maxf(100.0, vp.x - 88.0), maxf(112.0, vp.x - 12.0)), randf_range(vp.y * 0.45, vp.y))
+				rise_spd = randf_range(90.0, 195.0)
 			var base_col: Color = Color("#FFD60A") if tier == 1 else (Color("#FF6B1A") if tier == 2 else (Color("#FF2A85") if randf() < 0.55 else Color("#00F0FF")))
 			_fire_particles.append({
 				"pos": spawn_pos,
-				"vel": Vector2(randf_range(-24.0, 24.0), -rise_spd),
-				"size": randf_range(5.0, 10.5 + _fire_intensity * 5.0),
-				"life": randf_range(0.32, 0.72),
-				"max_life": 0.72,
+				"vel": Vector2(randf_range(-20.0, 20.0), -rise_spd),
+				"size": randf_range(5.0, 10.5 + _fire_intensity * 4.5),
+				"life": randf_range(0.36, 0.78),
+				"max_life": 0.78,
 				"phase": randf_range(0.0, TAU),
 				"tier": tier,
 				"color": base_col,
@@ -421,9 +415,7 @@ func _draw() -> void:
 	# 6. Hitscan laser beams
 	_draw_lasers()
 
-	# 7. Streak fire aura & Central Core Turret
-	if _fire_intensity > 0.02:
-		_draw_core_fire_aura(center, CORE_HALF)
+	# 7. Central Core Turret (clean — no fire covering the shoot block)
 	_draw_core_turret(center)
 
 	# 8. Fire embers, shard particles & floating judgements
@@ -617,7 +609,7 @@ func _draw_notes() -> void:
 		var lane: int = int(nd.get("lane", 1))
 		var col: Color = LANE_COLORS[clampi(lane - 1, 0, 3)]
 		var is_active_dir: bool = (dir_name == facing_dir)
-		var alpha: float = 1.0 if is_active_dir else 0.72
+		var alpha: float = 1.0 if is_active_dir else 0.90
 
 		if n_type == "hold":
 			var n_dur: float = maxf(0.25, float(nd.get("duration", 0.6)))
@@ -637,23 +629,20 @@ func _draw_notes() -> void:
 			var head_pos: Vector2 = get_note_world_pos(dir_name, lane, p_head)
 			var tail_pos: Vector2 = get_note_world_pos(dir_name, lane, p_tail)
 
-			var body_glow: Color = col
-			body_glow.a = (0.36 if st == "holding" else 0.22) * alpha
-			draw_line(tail_pos, head_pos, body_glow, 18.0)
+			var body_glow: Color = _brighten(col, 1.35, (0.56 if st == "holding" else 0.42) * alpha)
+			draw_line(tail_pos, head_pos, body_glow, 22.0)
 
-			var body_mid: Color = col
-			body_mid.a = (0.90 if st == "holding" else 0.65) * alpha
-			draw_line(tail_pos, head_pos, body_mid, 10.0)
+			var body_mid: Color = _brighten(col, 1.35, (1.0 if st == "holding" else 0.88) * alpha)
+			draw_line(tail_pos, head_pos, body_mid, 12.0)
 
-			var pulse: float = 0.72 + 0.28 * sin(song_time * 18.0)
-			var rail_col: Color = Color("#E8FFFF")
-			rail_col.a = pulse * alpha
-			draw_line(tail_pos, head_pos, rail_col, 3.0)
+			var pulse: float = 0.84 + 0.16 * sin(song_time * 18.0)
+			var rail_col: Color = Color(1.45, 1.50, 1.50, pulse * alpha)
+			draw_line(tail_pos, head_pos, rail_col, 4.5)
 
 			# Diamond tail cap
-			_draw_diamond(tail_pos, 6.5, col, Color("#E8FFFF"), alpha)
+			_draw_diamond(tail_pos, 7.5, _brighten(col, 1.35, 1.0), Color(1.4, 1.45, 1.45, 1.0), alpha)
 			# Bold head prism + bound key badge
-			_draw_note_prism(dir_name, head_pos, col, alpha, 1.25 if st == "holding" else 1.15)
+			_draw_note_prism(dir_name, head_pos, col, alpha, 1.28 if st == "holding" else 1.18)
 			_draw_note_key_badge(head_pos, lane, alpha)
 		else:
 			var dt: float = n_time - song_time
@@ -678,15 +667,15 @@ func _draw_notes() -> void:
 			var pos_b: Vector2 = pb["pos"] as Vector2
 			var is_primed: bool = (str(pa["state"]) == "primed" or str(pb["state"]) == "primed")
 			var alpha_d: float = float(pa["alpha"])
-			var bar_col: Color = Color("#E8FFFF") if is_primed else Color("#FFD60A")
+			var bar_col: Color = Color(1.45, 1.50, 1.50, 1.0) if is_primed else _brighten(Color("#FFD60A"), 1.35, 1.0)
 			var bar_glow: Color = bar_col
-			bar_glow.a = (0.55 if is_primed else 0.30) * alpha_d
-			draw_line(pos_a, pos_b, bar_glow, 10.0)
-			bar_col.a = (1.0 if is_primed else 0.90) * alpha_d
-			draw_line(pos_a, pos_b, bar_col, 3.2)
+			bar_glow.a = (0.68 if is_primed else 0.46) * alpha_d
+			draw_line(pos_a, pos_b, bar_glow, 14.0)
+			bar_col.a = alpha_d
+			draw_line(pos_a, pos_b, bar_col, 4.0)
 			if _ui_font != null:
 				var mid: Vector2 = (pos_a + pos_b) * 0.5
-				draw_string(_ui_font, mid + Vector2(-8.0, 4.0), "2×", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, bar_col)
+				draw_string(_ui_font, mid + Vector2(-8.0, 4.0), "2×", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, bar_col)
 
 	# Pass 3: Draw tap and double note heads on top
 	for n_item in visible_notes:
@@ -706,11 +695,11 @@ func _draw_notes() -> void:
 		var lane: int = int(nd.get("lane", 1))
 		var pos: Vector2 = get_note_world_pos(dir_name, lane, progress)
 		var col: Color = LANE_COLORS[clampi(lane - 1, 0, 3)]
-		var alpha: float = 1.0 if (dir_name == facing_dir) else 0.72
+		var alpha: float = 1.0 if (dir_name == facing_dir) else 0.90
 		if n_type == "double":
-			var rim: Color = Color("#E8FFFF") if st == "primed" else Color("#FFD60A")
-			_draw_diamond(pos, 10.5, col, rim, alpha)
-			_draw_note_prism(dir_name, pos, col, alpha, 1.1)
+			var rim: Color = Color(1.45, 1.50, 1.50, 1.0) if st == "primed" else _brighten(Color("#FFD60A"), 1.40, 1.0)
+			_draw_diamond(pos, 12.0, _brighten(col, 1.35, 1.0), rim, alpha)
+			_draw_note_prism(dir_name, pos, col, alpha, 1.15)
 			_draw_note_key_badge(pos, lane, alpha)
 		else:
 			_draw_note_prism(dir_name, pos, col, alpha, 1.0)
@@ -736,17 +725,18 @@ func _draw_note_key_badge(pos: Vector2, lane: int, alpha: float) -> void:
 	draw_string(_ui_font, pos + Vector2(-float(lbl.length()) * 3.3, 4.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, txt_c)
 
 
+func _brighten(col: Color, mult: float, alpha: float) -> Color:
+	return Color(col.r * mult, col.g * mult, col.b * mult, alpha)
+
+
 func _draw_note_prism(dir_name: String, pos: Vector2, col: Color, alpha: float, scale_f: float) -> void:
 	var vertical_arm: bool = (dir_name == "UP" or dir_name == "DOWN")
-	var outer_sz: Vector2 = (Vector2(22.0, 12.0) if vertical_arm else Vector2(12.0, 22.0)) * scale_f
-	var inner_sz: Vector2 = (Vector2(16.0, 7.0) if vertical_arm else Vector2(7.0, 16.0)) * scale_f
-	var hot_sz: Vector2 = (Vector2(10.0, 3.0) if vertical_arm else Vector2(3.0, 10.0)) * scale_f
-	var glow_col: Color = col
-	glow_col.a = alpha * 0.34
-	var core_col: Color = col
-	core_col.a = alpha
-	var white_col: Color = Color("#E8FFFF")
-	white_col.a = alpha
+	var outer_sz: Vector2 = (Vector2(26.0, 15.0) if vertical_arm else Vector2(15.0, 26.0)) * scale_f
+	var inner_sz: Vector2 = (Vector2(19.0, 10.0) if vertical_arm else Vector2(10.0, 19.0)) * scale_f
+	var hot_sz: Vector2 = (Vector2(13.0, 5.0) if vertical_arm else Vector2(5.0, 13.0)) * scale_f
+	var glow_col: Color = _brighten(col, 1.35, alpha * 0.50)
+	var core_col: Color = _brighten(col, 1.45, alpha)
+	var white_col: Color = Color(1.45, 1.50, 1.50, alpha)
 	draw_rect(Rect2(pos - outer_sz * 0.5, outer_sz), glow_col, true)
 	draw_rect(Rect2(pos - inner_sz * 0.5, inner_sz), core_col, true)
 	draw_rect(Rect2(pos - hot_sz * 0.5, hot_sz), white_col, true)
@@ -1017,11 +1007,10 @@ func _draw_dual_shield_arena(center: Vector2) -> void:
 		var a: Vector2 = pos - perp * half_len
 		var b: Vector2 = pos + perp * half_len
 
-		var n_glow: Color = col
-		n_glow.a = 0.32 + progress * 0.18
-		draw_line(a, b, n_glow, 18.0)
-		draw_line(a, b, col, 9.0)
-		draw_line(a, b, Color("#E8FFFF"), 2.4)
+		var n_glow: Color = _brighten(col, 1.35, 0.52 + progress * 0.22)
+		draw_line(a, b, n_glow, 22.0)
+		draw_line(a, b, _brighten(col, 1.40, 1.0), 11.0)
+		draw_line(a, b, Color(1.45, 1.50, 1.50, 1.0), 3.5)
 
 		# Color-blind friendly shape signifiers: diamond for Blue, double pips for Red
 		if is_red:
@@ -1030,9 +1019,7 @@ func _draw_dual_shield_arena(center: Vector2) -> void:
 		else:
 			_draw_diamond(pos, 6.0, col, Color("#E8FFFF"), 1.0)
 
-	# Central square Core Box (mirrors inner square in user's sketch)
-	if _fire_intensity > 0.02:
-		_draw_core_fire_aura(center, SHIELD_BOX_HALF)
+	# Central square Core Box (mirrors inner square in user's sketch — clean, no fire covering box)
 	var box_rect: Rect2 = Rect2(center - Vector2(SHIELD_BOX_HALF, SHIELD_BOX_HALF), Vector2(SHIELD_BOX_HALF * 2.0, SHIELD_BOX_HALF * 2.0))
 	draw_rect(box_rect, Color("#080D1F"), true)
 	var frame_col: Color = COLOR_DAMAGE.lerp(COLOR_ACTIVE_BORDER, 1.0 - _damage_flash)

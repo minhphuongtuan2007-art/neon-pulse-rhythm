@@ -10,6 +10,7 @@ signal difficulty_changed(difficulty: String)
 signal bpm_changed(bpm: float)
 signal music_volume_changed(linear: float)
 signal sfx_volume_changed(linear: float)
+signal note_volume_changed(linear: float)
 signal mute_toggled()
 signal reduced_motion_changed(enabled: bool)
 signal no_fail_changed(enabled: bool)
@@ -118,6 +119,8 @@ var _music_slider: HSlider
 var _music_val_lbl: Label
 var _sfx_slider: HSlider
 var _sfx_val_lbl: Label
+var _note_slider: HSlider
+var _note_val_lbl: Label
 var _settings_offset_lbl: Label
 var _reduced_motion_check: CheckButton
 var _set_nofail_check: CheckButton
@@ -1089,6 +1092,28 @@ func _build_settings_drawer(parent: Control) -> void:
 	)
 	body_v.add_child(_sfx_slider)
 
+	# Note Hit / Shoot Volume Slider
+	var n_row: HBoxContainer = HBoxContainer.new()
+	body_v.add_child(n_row)
+	var nl: Label = Label.new()
+	nl.text = "Note Vol"
+	nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	n_row.add_child(nl)
+	_note_val_lbl = Label.new()
+	_note_val_lbl.text = "90%"
+	n_row.add_child(_note_val_lbl)
+	_note_slider = HSlider.new()
+	_note_slider.min_value = 0.0
+	_note_slider.max_value = 100.0
+	_note_slider.step = 5.0
+	_note_slider.value = 90.0
+	_note_slider.focus_mode = Control.FOCUS_ALL
+	_note_slider.value_changed.connect(func(v: float) -> void:
+		_note_val_lbl.text = "%d%%" % int(roundf(v))
+		note_volume_changed.emit(v / 100.0)
+	)
+	body_v.add_child(_note_slider)
+
 	# Sync Offset
 	var off_row: HBoxContainer = HBoxContainer.new()
 	off_row.add_theme_constant_override("separation", 8)
@@ -1718,7 +1743,7 @@ func update_keybinds_display(binds: Dictionary) -> void:
 		])
 
 
-func set_audio_volumes(music_linear: float, sfx_linear: float) -> void:
+func set_audio_volumes(music_linear: float, sfx_linear: float, note_linear: float = -1.0) -> void:
 	if _music_slider != null:
 		var mv: float = clampf(music_linear * 100.0, 0.0, 100.0)
 		_music_slider.set_value_no_signal(mv)
@@ -1727,6 +1752,10 @@ func set_audio_volumes(music_linear: float, sfx_linear: float) -> void:
 		var sv: float = clampf(sfx_linear * 100.0, 0.0, 100.0)
 		_sfx_slider.set_value_no_signal(sv)
 		_sfx_val_lbl.text = "%d%%" % int(roundf(sv))
+	if note_linear >= 0.0 and _note_slider != null:
+		var nv: float = clampf(note_linear * 100.0, 0.0, 100.0)
+		_note_slider.set_value_no_signal(nv)
+		_note_val_lbl.text = "%d%%" % int(roundf(nv))
 	if _mute_btn != null:
 		var muted: bool = (music_linear <= 0.001)
 		_mute_btn.text = "♪ OFF" if muted else "♪ ON"

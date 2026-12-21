@@ -81,6 +81,7 @@ var _offset_sec: float = 0.0
 var _music_vol: float = 1.0
 var _saved_music_vol: float = 1.0
 var _sfx_vol: float = 0.75
+var _note_vol: float = 0.90
 var _reduced_motion: bool = false
 var _no_fail: bool = false
 var _relax_empty: bool = false
@@ -98,7 +99,8 @@ var _approach_time: float = 1.7
 var _bpm: float = 128.0
 
 var _countdown_timer: float = 0.0
-var _last_countdown_int: int = 4
+var _last_countdown_int: int = 3
+var _resuming_from_pause: bool = false
 var _paused_song_time: float = 0.0
 var _shake_strength: float = 0.0
 
@@ -150,6 +152,7 @@ func _ready() -> void:
 	hud.bpm_changed.connect(_on_bpm_changed)
 	hud.music_volume_changed.connect(set_music_volume)
 	hud.sfx_volume_changed.connect(set_sfx_volume)
+	hud.note_volume_changed.connect(set_note_volume)
 	hud.mute_toggled.connect(_toggle_mute)
 	hud.reduced_motion_changed.connect(set_reduced_motion)
 	hud.no_fail_changed.connect(set_no_fail)
@@ -197,6 +200,7 @@ func _load_settings() -> void:
 		_offset_sec = clampf(float(cfg.get_value("audio", "offset_sec", 0.0)), -0.25, 0.25)
 		_music_vol = clampf(float(cfg.get_value("audio", "music_vol", 1.0)), 0.0, 1.0)
 		_sfx_vol = clampf(float(cfg.get_value("audio", "sfx_vol", 0.75)), 0.0, 1.0)
+		_note_vol = clampf(float(cfg.get_value("audio", "note_vol", 0.90)), 0.0, 1.0)
 		_reduced_motion = bool(cfg.get_value("ui", "reduced_motion", false))
 		_no_fail = bool(cfg.get_value("mods", "no_fail", false))
 		_relax_empty = bool(cfg.get_value("mods", "relax_empty", false))
@@ -212,6 +216,7 @@ func _save_settings() -> void:
 	cfg.set_value("audio", "offset_sec", _offset_sec)
 	cfg.set_value("audio", "music_vol", _music_vol)
 	cfg.set_value("audio", "sfx_vol", _sfx_vol)
+	cfg.set_value("audio", "note_vol", _note_vol)
 	cfg.set_value("ui", "reduced_motion", _reduced_motion)
 	cfg.set_value("mods", "no_fail", _no_fail)
 	cfg.set_value("mods", "relax_empty", _relax_empty)
@@ -283,7 +288,7 @@ func _toggle_mute() -> void:
 	else:
 		set_music_volume(_saved_music_vol if _saved_music_vol > 0.05 else 1.0)
 	if hud != null:
-		hud.set_audio_volumes(_music_vol, _sfx_vol)
+		hud.set_audio_volumes(_music_vol, _sfx_vol, _note_vol)
 
 
 func _refresh_leaderboard_and_ranks() -> void:
@@ -309,6 +314,22 @@ func set_sfx_volume(linear_val: float) -> void:
 	_save_settings()
 
 
+func set_note_volume(linear_val: float) -> void:
+	_note_vol = clampf(linear_val, 0.0, 1.0)
+	_apply_note_volume()
+	if hud != null:
+		hud.set_audio_volumes(_music_vol, _sfx_vol, _note_vol)
+	_save_settings()
+
+
+func _apply_note_volume() -> void:
+	var db: float = linear_to_db(_note_vol) if _note_vol > 0.001 else -80.0
+	if sfx_hit != null:
+		sfx_hit.volume_db = db
+	if sfx_shoot != null:
+		sfx_shoot.volume_db = db
+
+
 func _apply_bus_volume(bus_name: String, val: float) -> void:
 	var idx: int = AudioServer.get_bus_index(bus_name)
 	if idx < 0:
@@ -321,8 +342,9 @@ func _apply_bus_volume(bus_name: String, val: float) -> void:
 func _apply_audio_volumes() -> void:
 	_apply_bus_volume("Music", _music_vol)
 	_apply_bus_volume("SFX", _sfx_vol)
+	_apply_note_volume()
 	if hud != null:
-		hud.set_audio_volumes(_music_vol, _sfx_vol)
+		hud.set_audio_volumes(_music_vol, _sfx_vol, _note_vol)
 
 
 func _step_offset(delta_sec: float) -> void:
@@ -739,8 +761,9 @@ func start_game() -> void:
 	music_player.stream = _custom_mp3_stream if _custom_mp3_stream != null else _demo_stream
 
 	_state = GameState.COUNTDOWN
+	_resuming_from_pause = false
 	_countdown_timer = 1.8
-	_last_countdown_int = 4
+	_last_countdown_int = 3
 	hud.show_gameplay(chart_title, _difficulty, _game_mode)
 	hud.show_countdown("3")
 	_play_ui_beep(false)
@@ -750,6 +773,7 @@ func start_game() -> void:
 func _return_to_song_select() -> void:
 	music_player.stop()
 	music_player.stream_paused = false
+	_resuming_from_pause = false
 	_state = GameState.TITLE
 	arena.clear_effects()
 	_sync_arena_idle()
@@ -765,17 +789,31 @@ func _sync_arena_idle() -> void:
 	arena.streak_combo = 0
 
 
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT) and _state == GameState.PLAYING:
+		_toggle_pause()
+
+
 func _toggle_pause() -> void:
 	if _state == GameState.PLAYING:
 		_paused_song_time = _song_time
 		music_player.stream_paused = true
+		_resuming_from_pause = false
 		_state = GameState.PAUSED
 		hud.show_pause(true)
 	elif _state == GameState.PAUSED:
-		music_player.stream_paused = false
-		_max_song_time = _paused_song_time
-		_state = GameState.PLAYING
 		hud.show_pause(false)
+		_resuming_from_pause = true
+		_state = GameState.COUNTDOWN
+		_countdown_timer = 1.8
+		_last_countdown_int = 3
+		hud.show_countdown("3")
+		_play_ui_beep(false)
+	elif _state == GameState.COUNTDOWN and _resuming_from_pause:
+		_resuming_from_pause = false
+		hud.show_countdown("")
+		_state = GameState.PAUSED
+		hud.show_pause(true)
 
 
 func _play_ui_beep(high: bool) -> void:
@@ -819,8 +857,14 @@ func _process(delta: float) -> void:
 		if _countdown_timer <= 0.0:
 			hud.show_countdown("")
 			_play_ui_beep(true)
-			_state = GameState.PLAYING
-			music_player.play(0.0)
+			if _resuming_from_pause:
+				_resuming_from_pause = false
+				_max_song_time = _paused_song_time
+				music_player.stream_paused = false
+				_state = GameState.PLAYING
+			else:
+				_state = GameState.PLAYING
+				music_player.play(0.0)
 		return
 
 	if _state != GameState.PLAYING:
@@ -923,7 +967,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	var action: String = resolve_action_for_keycode(code)
 	if action == "pause":
-		if _state == GameState.PLAYING or _state == GameState.PAUSED:
+		if _state == GameState.PLAYING or _state == GameState.PAUSED or (_state == GameState.COUNTDOWN and _resuming_from_pause):
 			_toggle_pause()
 		return
 
@@ -1045,7 +1089,7 @@ func _complete_hold_note(nd: Dictionary) -> void:
 	_last_hit_time_by_lane[lane] = _song_time
 	var pos: Vector2 = arena.get_note_world_pos(d_name, lane, 1.0)
 	arena.spawn_shatter(pos, lane, 12)
-	if sfx_hit != null:
+	if sfx_hit != null and _note_vol > 0.001:
 		sfx_hit.pitch_scale = 1.15
 		sfx_hit.play()
 	var prev_c_hc: int = _combo
@@ -1118,7 +1162,7 @@ func fire_lane(lane: int) -> String:
 		hud.update_live_key(lane, true, false, "", true)
 	var target_dir: String = arena.facing_dir
 	arena.trigger_recoil()
-	if sfx_shoot != null:
+	if sfx_shoot != null and _note_vol > 0.001:
 		sfx_shoot.pitch_scale = 0.92 + float(lane - 1) * 0.07
 		sfx_shoot.play()
 
@@ -1166,7 +1210,7 @@ func fire_lane(lane: int) -> String:
 		_last_hit_time_by_lane[lane] = _song_time
 		arena.spawn_laser(target_dir, lane, hit_pos, true)
 		arena.spawn_shatter(hit_pos, lane, 8)
-		if sfx_hit != null:
+		if sfx_hit != null and _note_vol > 0.001:
 			sfx_hit.pitch_scale = 0.90 + float(lane - 1) * 0.05
 			sfx_hit.play()
 		var prev_c_hs: int = _combo
@@ -1213,7 +1257,7 @@ func fire_lane(lane: int) -> String:
 			arena.spawn_laser(target_dir, twin_lane, twin_pos, true)
 			arena.spawn_shatter(twin_pos, twin_lane, 10)
 			mid_pos = (hit_pos + twin_pos) * 0.5
-		if sfx_hit != null:
+		if sfx_hit != null and _note_vol > 0.001:
 			sfx_hit.pitch_scale = 1.08
 			sfx_hit.play()
 		var prev_c_d: int = _combo
@@ -1246,7 +1290,7 @@ func fire_lane(lane: int) -> String:
 	arena.spawn_laser(target_dir, lane, hit_pos, true)
 	arena.spawn_shatter(hit_pos, lane, 10)
 
-	if sfx_hit != null:
+	if sfx_hit != null and _note_vol > 0.001:
 		sfx_hit.pitch_scale = 0.95 + float(lane - 1) * 0.06
 		sfx_hit.play()
 
@@ -1326,7 +1370,7 @@ func evaluate_shield_arrival_at(time_sec: float) -> bool:
 			nd["state"] = "hit"
 			var hit_pos: Vector2 = arena.get_shield_note_pos(d_name, 1.0)
 			arena.spawn_shield_burst(hit_pos, is_red, 12)
-			if sfx_hit != null:
+			if sfx_hit != null and _note_vol > 0.001:
 				sfx_hit.pitch_scale = 1.06 if is_red else 0.94
 				sfx_hit.play()
 			var prev_c_s: int = _combo
