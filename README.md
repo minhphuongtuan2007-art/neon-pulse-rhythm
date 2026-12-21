@@ -4,6 +4,13 @@ A neon futuristic rhythm game built in **Godot 4.8** featuring two distinct game
 
 Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synthwave track (no external audio required).
 
+## Download Playable Build (Windows x64)
+- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (self-contained Godot 4.8 release build, no installation required)
+- **How to run:**
+  1. Extract `NeonPulse4x4-Windows-x64.zip`.
+  2. Run `NeonPulse4x4/NeonPulse4x4.exe`.
+  3. *(Optional)* Drop custom `.mp3` files (and sibling `.beatmap.json` charts) into `NeonPulse4x4/songs/` next to the `.exe` — they will auto-appear in Song Select.
+
 ## Gamemodes
 
 ### 1. 4×4 Shooter

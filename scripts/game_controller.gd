@@ -267,19 +267,30 @@ func _step_offset(delta_sec: float) -> void:
 func _scan_song_library() -> void:
 	_library_tracks.clear()
 	_library_tracks.append({"id": "demo", "label": "Neon Drive (Built-in Demo)", "path": ""})
-	var dir: DirAccess = DirAccess.open("res://songs")
-	if dir != null:
+	var seen_paths: Dictionary = {}
+	var scan_dirs: Array[String] = ["res://songs"]
+	if not OS.has_feature("editor"):
+		var ext_songs_dir: String = OS.get_executable_path().get_base_dir().path_join("songs")
+		scan_dirs.append(ext_songs_dir)
+	for songs_dir in scan_dirs:
+		var dir: DirAccess = DirAccess.open(songs_dir)
+		if dir == null:
+			continue
 		dir.list_dir_begin()
 		var fname: String = dir.get_next()
 		while fname != "":
 			if not dir.current_is_dir() and fname.to_lower().ends_with(".mp3"):
-				var abs_path: String = ProjectSettings.globalize_path("res://songs/" + fname)
-				var display_title: String = fname.get_basename().replace("_", " ").capitalize()
-				_library_tracks.append({
-					"id": abs_path,
-					"label": "%s (%s)" % [display_title, fname],
-					"path": abs_path,
-				})
+				var full_path: String = songs_dir.path_join(fname)
+				var abs_path: String = ProjectSettings.globalize_path(full_path) if songs_dir.begins_with("res://") else full_path
+				var norm_key: String = abs_path.simplify_path().replace("\\", "/").to_lower()
+				if not seen_paths.has(norm_key):
+					seen_paths[norm_key] = true
+					var display_title: String = fname.get_basename().replace("_", " ").capitalize()
+					_library_tracks.append({
+						"id": abs_path,
+						"label": "%s (%s)" % [display_title, fname],
+						"path": abs_path,
+					})
 			fname = dir.get_next()
 		dir.list_dir_end()
 	if hud != null:

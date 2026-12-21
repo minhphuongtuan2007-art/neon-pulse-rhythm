@@ -1,12 +1,12 @@
 # Godot 4.x generated cache and local overrides
 .godot/
 override.cfg
-export_presets.cfg
 
 # Build / package outputs
 exports/
 dist/
 *.zip
+!releases/NeonPulse4x4-Windows-x64.zip
 
 # Python cache
 tools/__pycache__/
