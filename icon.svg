@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="22" fill="#05060D"/>
+  <rect x="4" y="4" width="120" height="120" rx="19" fill="none" stroke="#0B1026" stroke-width="3"/>
+  <!-- 4 arms -->
+  <g stroke="#00F0FF" stroke-width="3" opacity="0.85">
+    <line x1="50" y1="10" x2="50" y2="42"/>
+    <line x1="59" y1="10" x2="59" y2="42" stroke="#FF2A85"/>
+    <line x1="69" y1="10" x2="69" y2="42" stroke="#FFD60A"/>
+    <line x1="78" y1="10" x2="78" y2="42" stroke="#B026FF"/>
+  </g>
+  <g stroke="#00F0FF" stroke-width="3" opacity="0.85">
+    <line x1="50" y1="86" x2="50" y2="118"/>
+    <line x1="59" y1="86" x2="59" y2="118" stroke="#FF2A85"/>
+    <line x1="69" y1="86" x2="69" y2="118" stroke="#FFD60A"/>
+    <line x1="78" y1="86" x2="78" y2="118" stroke="#B026FF"/>
+  </g>
+  <g stroke="#00F0FF" stroke-width="3" opacity="0.85">
+    <line x1="10" y1="50" x2="42" y2="50"/>
+    <line x1="10" y1="59" x2="42" y2="59" stroke="#FF2A85"/>
+    <line x1="10" y1="69" x2="42" y2="69" stroke="#FFD60A"/>
+    <line x1="10" y1="78" x2="42" y2="78" stroke="#B026FF"/>
+  </g>
+  <g stroke="#00F0FF" stroke-width="3" opacity="0.85">
+    <line x1="86" y1="50" x2="118" y2="50"/>
+    <line x1="86" y1="59" x2="118" y2="59" stroke="#FF2A85"/>
+    <line x1="86" y1="69" x2="118" y2="69" stroke="#FFD60A"/>
+    <line x1="86" y1="78" x2="118" y2="78" stroke="#B026FF"/>
+  </g>
+  <!-- Core turret -->
+  <rect x="44" y="44" width="40" height="40" rx="6" fill="#0B1026" stroke="#E8FFFF" stroke-width="3.5"/>
+  <polygon points="64,51 77,64 64,77 51,64" fill="#00F0FF" opacity="0.9"/>
+  <polygon points="64,57 71,64 64,71 57,64" fill="#E8FFFF"/>
+</svg>

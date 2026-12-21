@@ -1,0 +1,20 @@
+# Godot 4.x generated cache and local overrides
+.godot/
+override.cfg
+export_presets.cfg
+
+# Build / package outputs
+exports/
+dist/
+*.zip
+
+# Python cache
+tools/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini

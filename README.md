@@ -1,0 +1,68 @@
+# Neon Pulse 4×4
+
+A neon futuristic rhythm game built in **Godot 4.8** featuring two distinct gameplay modes, an **osu!-inspired 5-screen UI**, persistent local leaderboards, rebindable controls, and Python MP3-to-beatmap charting tools.
+
+Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synthwave track (no external audio required).
+
+## Gamemodes
+
+### 1. 4×4 Shooter
+- Notes approach along **4 arms × 4 lanes** toward the center turret.
+- Aim the turret (`W/A/S/D` or rebindable direction keys) and fire (`1/2/3/4` or rebindable lane keys).
+- **Shoot-anywhere:** You do not have to wait for notes to enter a box — any visible note on the aimed lane can be destroyed immediately.
+- **Miss-on-empty:** Firing on an empty lane counts as a **MISS**.
+- **Note types:**
+  - **Tap** — Single shot on the matching lane.
+  - **Double (`2×`)** — Two simultaneous shots within the sync window.
+  - **Hold (Long)** — Hold the lane key across the glowing ribbon to burn through the note.
+
+### 2. Dual Shield
+- An alternate color-matching defense mode inspired by two-shield rhythm arenas.
+- **Blue Shield** (`WASD` by default) blocks only **Blue** notes.
+- **Red Shield** (`Arrow Keys` by default) blocks only **Red** notes.
+- Includes automatic shield swap when needed and separate rebindable key groups so Shooter and Dual Shield bindings never conflict.
+
+## UI & Features
+- **osu!-inspired 5-screen UI suite:** Main Menu with beat-pulsing emblem, Song Select Carousel with top-5 local leaderboards & expandable difficulty cards, Gameplay HUD with radial progress ring & live key overlay, Pause menu, and Ranking Results screen.
+- **Slide-out Settings Drawer:** Rebindable keys (with built-in presets such as `arrows_zxcv` and `wasd_jkl`), Music/SFX volume sliders, audio offset tuning, and a Reduced Motion toggle.
+- **Persistent storage:** Settings save to `user://settings.cfg` and local top-5 personal bests save to `user://scores.json`.
+- **Automatic MP3 discovery:** Drop `.mp3` files into `songs/` to have them appear automatically in Song Select.
+
+## Requirements
+- **Godot 4.8+** (`Forward Plus` renderer, `1280×720` base viewport with `canvas_items` / `expand` scaling)
+- *(Optional, for charting custom songs)* **Python 3.10+** with `numpy`, plus `ffmpeg` (or `librosa`) for MP3 decoding
+
+## Quick Start
+1. Clone or download this repository.
+2. Open `project.godot` in **Godot 4.8**.
+3. Press **F5** to launch **Neon Pulse 4×4** and play **Neon Drive**.
+
+## Charting Custom MP3s
+See [AGENT_GAMEPLAY_GUIDE.md](AGENT_GAMEPLAY_GUIDE.md) and [songs/README.md](songs/README.md) for full details.
+
+```bash
+# Generate easy, normal, and hard beatmaps for a custom MP3
+python tools/generate_beatmap.py songs/my_track.mp3 --all
+
+# Validate a beatmap against all playability invariants (tap / double / hold)
+python tools/validate_beatmap.py songs/my_track_normal.beatmap.json
+
+# Generate a demo chart without an audio file
+python tools/generate_beatmap.py --demo-out beatmaps/demo_normal.beatmap.json --difficulty normal
+```
+
+## Project Layout
+- `scenes/main.tscn` — Entry scene
+- `scripts/` — Core game loop, arena renderer, beatmap loader/adapter, synthwave audio engine, osu!-inspired HUD, theme, widgets, and score store
+- `beatmaps/` — Built-in validated demo chart (`demo_normal.beatmap.json`)
+- `songs/` — Drop-in folder for custom `.mp3` tracks and sibling `.beatmap.json` charts
+- `tools/` — `generate_beatmap.py` and `validate_beatmap.py`
+- `design/ux/` — UI and interaction specifications (`osu-ui.md`, `interaction-patterns.md`)
+- `tests/` — Headless smoke and multi-resolution UI layout audit tests
+
+## Running Automated Tests
+```powershell
+$godot = "path\to\Godot_v4.8-stable_win64_console.exe"
+& $godot --headless --path . --script res://tests/test_smoke.gd
+& $godot --headless --path . --script res://tests/test_ui_layout.gd
+```

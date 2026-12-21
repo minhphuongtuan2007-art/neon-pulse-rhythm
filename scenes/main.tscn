@@ -1,0 +1,54 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/game_controller.gd" id="1_game"]
+[ext_resource type="Script" path="res://scripts/arena_renderer.gd" id="2_arena"]
+[ext_resource type="Script" path="res://scripts/neon_hud.gd" id="3_hud"]
+
+[sub_resource type="Environment" id="Environment_neon"]
+background_mode = 3
+glow_enabled = true
+glow_intensity = 0.65
+glow_bloom = 0.16
+glow_blend_mode = 0
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_game")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_neon")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+
+[node name="Arena" type="Node2D" parent="."]
+script = ExtResource("2_arena")
+
+[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]
+bus = &"Music"
+
+[node name="SfxShoot" type="AudioStreamPlayer" parent="."]
+max_polyphony = 8
+bus = &"SFX"
+
+[node name="SfxHit" type="AudioStreamPlayer" parent="."]
+max_polyphony = 8
+bus = &"SFX"
+
+[node name="SfxMiss" type="AudioStreamPlayer" parent="."]
+max_polyphony = 4
+bus = &"SFX"
+
+[node name="SfxUi" type="AudioStreamPlayer" parent="."]
+max_polyphony = 2
+bus = &"SFX"
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+script = ExtResource("3_hud")
+
+[node name="Mp3FileDialog" type="FileDialog" parent="."]
+title = "Open MP3 Track"
+initial_position = 2
+size = Vector2i(760, 480)
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.mp3 ; MP3 Audio Files")
