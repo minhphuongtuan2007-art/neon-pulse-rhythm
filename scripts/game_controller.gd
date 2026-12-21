@@ -172,6 +172,7 @@ func _ready() -> void:
 
 	_apply_audio_volumes()
 	hud.set_reduced_motion(_reduced_motion)
+	arena.reduced_motion = _reduced_motion
 	hud.set_mods(_no_fail, _relax_empty, _speed_scale)
 	hud.set_selected_difficulty(_difficulty)
 	_scan_song_library()
@@ -225,6 +226,8 @@ func set_reduced_motion(enabled: bool) -> void:
 	_reduced_motion = enabled
 	if hud != null:
 		hud.set_reduced_motion(enabled)
+	if arena != null:
+		arena.reduced_motion = enabled
 	_save_settings()
 
 
@@ -759,6 +762,7 @@ func _sync_arena_idle() -> void:
 	arena.active_telegraphs = []
 	arena.hp_ratio = 1.0
 	arena.bass_energy = 0.0
+	arena.streak_combo = 0
 
 
 func _toggle_pause() -> void:
@@ -990,6 +994,22 @@ func _find_double_twin(nd: Dictionary) -> Dictionary:
 	return {}
 
 
+func _sync_streak_to_arena(prev_combo: int) -> void:
+	if arena == null:
+		return
+	arena.streak_combo = _combo
+	var center: Vector2 = arena.get_arena_center() + Vector2(0.0, -72.0)
+	if prev_combo < 50 and _combo >= 50:
+		arena.spawn_streak_ignition(3)
+		arena.spawn_judgement(center, "OVERDRIVE!", Color("#FF2A85"))
+	elif prev_combo < 25 and _combo >= 25:
+		arena.spawn_streak_ignition(2)
+		arena.spawn_judgement(center, "BLAZING!", Color("#FF6B1A"))
+	elif prev_combo < 10 and _combo >= 10:
+		arena.spawn_streak_ignition(1)
+		arena.spawn_judgement(center, "ON FIRE!", Color("#FFD60A"))
+
+
 func _apply_streak_heal() -> void:
 	_streak_heal_counter += 1
 	if _streak_heal_counter >= 5:
@@ -1028,9 +1048,11 @@ func _complete_hold_note(nd: Dictionary) -> void:
 	if sfx_hit != null:
 		sfx_hit.pitch_scale = 1.15
 		sfx_hit.play()
+	var prev_c_hc: int = _combo
 	_combo += 1
 	if _combo > _max_combo:
 		_max_combo = _combo
+	_sync_streak_to_arena(prev_c_hc)
 	_apply_streak_heal()
 	_score += 250 * _get_multiplier()
 	_perfect += 1
@@ -1147,9 +1169,11 @@ func fire_lane(lane: int) -> String:
 		if sfx_hit != null:
 			sfx_hit.pitch_scale = 0.90 + float(lane - 1) * 0.05
 			sfx_hit.play()
+		var prev_c_hs: int = _combo
 		_combo += 1
 		if _combo > _max_combo:
 			_max_combo = _combo
+		_sync_streak_to_arena(prev_c_hs)
 		_apply_streak_heal()
 		_score += 150 * _get_multiplier()
 		var acc_hs: float = _compute_accuracy()
@@ -1192,9 +1216,11 @@ func fire_lane(lane: int) -> String:
 		if sfx_hit != null:
 			sfx_hit.pitch_scale = 1.08
 			sfx_hit.play()
+		var prev_c_d: int = _combo
 		_combo += 2
 		if _combo > _max_combo:
 			_max_combo = _combo
+		_sync_streak_to_arena(prev_c_d)
 		_apply_streak_heal()
 		_apply_streak_heal()
 		var d_mult: int = _get_multiplier()
@@ -1224,9 +1250,11 @@ func fire_lane(lane: int) -> String:
 		sfx_hit.pitch_scale = 0.95 + float(lane - 1) * 0.06
 		sfx_hit.play()
 
+	var prev_c_t: int = _combo
 	_combo += 1
 	if _combo > _max_combo:
 		_max_combo = _combo
+	_sync_streak_to_arena(prev_c_t)
 	_apply_streak_heal()
 
 	var mult: int = _get_multiplier()
@@ -1266,6 +1294,8 @@ func _register_miss(nd: Dictionary) -> void:
 func _apply_miss_penalty(dir_name: String, lane: int, custom_text: String = "MISS") -> void:
 	_miss += 1
 	_combo = 0
+	if arena != null:
+		arena.streak_combo = 0
 	_streak_heal_counter = 0
 	_hp = maxf(0.0, _hp - _get_miss_hp_damage())
 	arena.trigger_damage_flash()
@@ -1299,9 +1329,11 @@ func evaluate_shield_arrival_at(time_sec: float) -> bool:
 			if sfx_hit != null:
 				sfx_hit.pitch_scale = 1.06 if is_red else 0.94
 				sfx_hit.play()
+			var prev_c_s: int = _combo
 			_combo += 1
 			if _combo > _max_combo:
 				_max_combo = _combo
+			_sync_streak_to_arena(prev_c_s)
 			_apply_streak_heal()
 			_perfect += 1
 			_score += 300 * _get_multiplier()

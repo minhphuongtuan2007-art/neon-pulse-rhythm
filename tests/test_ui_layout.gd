@@ -127,7 +127,7 @@ func _run() -> void:
 
 		# 3. Screen 3 — Gameplay HUD (Shooter & Dual Shield)
 		hud.show_gameplay("Neon Drive", "normal", "shooter")
-		hud.on_score_changed(125400, 42, 4, 96.42, "S")
+		hud.on_score_changed(125400, 52, 4, 96.42, "S")
 		hud.on_hp_changed(22.0, 100.0)
 		hud.on_progress_changed(62.0, 249.0)
 		hud.on_offset_changed(-15)

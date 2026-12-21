@@ -37,6 +37,8 @@ var red_dir: String = "RIGHT"
 var shield_notes: Array = [] # Array of Dictionary: {id, time, dir, color, state}
 var bass_energy: float = 0.0
 var hp_ratio: float = 1.0
+var streak_combo: int = 0
+var reduced_motion: bool = false
 var song_time: float = 0.0
 var approach_time: float = 1.7
 var visible_notes: Array = [] # Array of Dictionary: {dir, lane, time, state, type, duration, pairId}
@@ -51,6 +53,10 @@ var _grid_scroll: float = 0.0
 
 var _lasers: Array[Dictionary] = []
 var _particles: Array[Dictionary] = []
+var _fire_particles: Array[Dictionary] = []
+var _fire_spawn_accum: float = 0.0
+var _fire_intensity: float = 0.0
+var _fire_clock: float = 0.0
 var _judgements: Array[Dictionary] = []
 var _ui_font: Font = null
 
@@ -89,8 +95,43 @@ func spawn_laser(dir_name: String, lane: int, end_pos: Vector2, is_hit: bool) ->
 	})
 
 
+func get_streak_tier() -> int:
+	if streak_combo >= 50:
+		return 3
+	if streak_combo >= 25:
+		return 2
+	if streak_combo >= 10:
+		return 1
+	return 0
+
+
+func spawn_streak_ignition(tier: int) -> void:
+	if reduced_motion or tier <= 0:
+		return
+	var center: Vector2 = get_arena_center()
+	var base_r: float = SHIELD_BOX_HALF if game_mode == "dual_shield" else CORE_HALF
+	var count: int = 16 + tier * 8
+	for i in range(count):
+		var ang: float = (TAU * float(i) / float(count)) + randf_range(-0.18, 0.18)
+		var dir_v: Vector2 = Vector2(cos(ang), sin(ang))
+		var spd: float = randf_range(120.0, 230.0 + float(tier) * 55.0)
+		var col: Color = Color("#FFD60A") if tier == 1 else (Color("#FF6B1A") if tier == 2 else (Color("#FF2A85") if i % 2 == 0 else Color("#00F0FF")))
+		if _fire_particles.size() < 140:
+			_fire_particles.append({
+				"pos": center + dir_v * base_r,
+				"vel": dir_v * spd + Vector2(0.0, -45.0),
+				"size": randf_range(6.0, 12.0 + float(tier) * 1.8),
+				"life": randf_range(0.36, 0.62),
+				"max_life": 0.62,
+				"phase": randf_range(0.0, TAU),
+				"tier": tier,
+				"color": col,
+			})
+
+
 func spawn_shatter(world_pos: Vector2, lane: int, count: int = 9) -> void:
 	var col: Color = LANE_COLORS[clampi(lane - 1, 0, 3)]
+	var tier: int = get_streak_tier()
 	for i in range(count):
 		var ang: float = (TAU * float(i) / float(count)) + randf_range(-0.3, 0.3)
 		var spd: float = randf_range(95.0, 260.0)
@@ -104,6 +145,21 @@ func spawn_shatter(world_pos: Vector2, lane: int, count: int = 9) -> void:
 			"life": randf_range(0.22, 0.42),
 			"max_life": 0.42,
 		})
+	if tier >= 1 and not reduced_motion:
+		var ember_cnt: int = 2 + tier * 2
+		for e in range(ember_cnt):
+			if _fire_particles.size() >= 140:
+				break
+			_fire_particles.append({
+				"pos": world_pos + Vector2(randf_range(-8.0, 8.0), randf_range(-6.0, 6.0)),
+				"vel": Vector2(randf_range(-55.0, 55.0), randf_range(-130.0, -55.0)),
+				"size": randf_range(4.5, 8.5 + float(tier)),
+				"life": randf_range(0.28, 0.50),
+				"max_life": 0.50,
+				"phase": randf_range(0.0, TAU),
+				"tier": tier,
+				"color": Color("#FFD60A") if e % 2 == 0 else Color("#FF5A1F"),
+			})
 
 
 func spawn_judgement(world_pos: Vector2, text: String, color: Color) -> void:
@@ -119,10 +175,14 @@ func spawn_judgement(world_pos: Vector2, text: String, color: Color) -> void:
 func clear_effects() -> void:
 	_lasers.clear()
 	_particles.clear()
+	_fire_particles.clear()
 	_judgements.clear()
 	active_hold_beams = []
 	_recoil_amount = 0.0
 	_damage_flash = 0.0
+	_fire_spawn_accum = 0.0
+	_fire_intensity = 0.0
+	streak_combo = 0
 
 
 func get_shield_note_pos(dir_name: String, progress: float) -> Vector2:
@@ -133,6 +193,7 @@ func get_shield_note_pos(dir_name: String, progress: float) -> Vector2:
 
 func spawn_shield_burst(world_pos: Vector2, is_red: bool, count: int = 12) -> void:
 	var col: Color = COLOR_SHIELD_RED if is_red else COLOR_SHIELD_BLUE
+	var tier: int = get_streak_tier()
 	for i in range(count):
 		var ang: float = (TAU * float(i) / float(count)) + randf_range(-0.25, 0.25)
 		var spd: float = randf_range(100.0, 270.0)
@@ -146,6 +207,20 @@ func spawn_shield_burst(world_pos: Vector2, is_red: bool, count: int = 12) -> vo
 			"life": randf_range(0.24, 0.44),
 			"max_life": 0.44,
 		})
+	if tier >= 1 and not reduced_motion:
+		for e in range(2 + tier * 2):
+			if _fire_particles.size() >= 140:
+				break
+			_fire_particles.append({
+				"pos": world_pos + Vector2(randf_range(-14.0, 14.0), randf_range(-8.0, 8.0)),
+				"vel": Vector2(randf_range(-60.0, 60.0), randf_range(-140.0, -60.0)),
+				"size": randf_range(5.0, 9.5 + float(tier)),
+				"life": randf_range(0.30, 0.52),
+				"max_life": 0.52,
+				"phase": randf_range(0.0, TAU),
+				"tier": tier,
+				"color": Color("#FFD60A") if e % 2 == 0 else Color("#FF5A1F"),
+			})
 
 
 func get_arena_center() -> Vector2:
@@ -257,6 +332,55 @@ func _process(delta: float) -> void:
 			var jpos: Vector2 = j["pos"] as Vector2
 			j["pos"] = jpos + Vector2(0.0, -42.0 * delta)
 
+	# Update streak fire intensity & rising flame/ember particles
+	_fire_clock += delta
+	var tier: int = get_streak_tier()
+	var target_fire: float = 0.0 if tier == 0 else (0.42 if tier == 1 else (0.74 if tier == 2 else 1.0))
+	_fire_intensity = lerpf(_fire_intensity, target_fire, minf(1.0, delta * 5.0))
+
+	if _fire_intensity > 0.05 and not reduced_motion:
+		var spawn_rate: float = 16.0 + _fire_intensity * 42.0
+		_fire_spawn_accum += delta * spawn_rate
+		var vp: Vector2 = get_viewport_rect().size
+		var center: Vector2 = vp * 0.5
+		var half_sz: float = SHIELD_BOX_HALF if game_mode == "dual_shield" else CORE_HALF
+		while _fire_spawn_accum >= 1.0:
+			_fire_spawn_accum -= 1.0
+			if _fire_particles.size() >= 140:
+				break
+			var edge_x: float = randf_range(-half_sz, half_sz)
+			var edge_y: float = randf_range(-half_sz * 0.7, half_sz * 0.55)
+			var spawn_pos: Vector2 = center + Vector2(edge_x, edge_y)
+			var rise_spd: float = randf_range(55.0, 130.0 + _fire_intensity * 75.0)
+			if tier >= 2 and randf() < 0.34:
+				# Ambient rising screen-bottom embers at Blazing / Overdrive
+				spawn_pos = Vector2(randf_range(24.0, maxf(48.0, vp.x - 24.0)), vp.y + 6.0)
+				rise_spd = randf_range(95.0, 210.0)
+			var base_col: Color = Color("#FFD60A") if tier == 1 else (Color("#FF6B1A") if tier == 2 else (Color("#FF2A85") if randf() < 0.55 else Color("#00F0FF")))
+			_fire_particles.append({
+				"pos": spawn_pos,
+				"vel": Vector2(randf_range(-24.0, 24.0), -rise_spd),
+				"size": randf_range(5.0, 10.5 + _fire_intensity * 5.0),
+				"life": randf_range(0.32, 0.72),
+				"max_life": 0.72,
+				"phase": randf_range(0.0, TAU),
+				"tier": tier,
+				"color": base_col,
+			})
+
+	for i in range(_fire_particles.size() - 1, -1, -1):
+		var fp: Dictionary = _fire_particles[i]
+		var fl: float = float(fp["life"]) - delta
+		if fl <= 0.0:
+			_fire_particles.remove_at(i)
+		else:
+			fp["life"] = fl
+			var fpos: Vector2 = fp["pos"] as Vector2
+			var fvel: Vector2 = fp["vel"] as Vector2
+			var sway: float = sin(_fire_clock * 9.0 + float(fp["phase"])) * 28.0
+			fp["pos"] = fpos + (fvel + Vector2(sway, 0.0)) * delta
+			fp["vel"] = Vector2(fvel.x * maxf(0.0, 1.0 - delta * 2.5), fvel.y - delta * 18.0)
+
 	queue_redraw()
 
 
@@ -271,8 +395,13 @@ func _draw() -> void:
 	# 2. Bass-reactive synth grid & radial rings
 	_draw_background_grid(vp, center)
 
+	# 2b. Streak fire atmospheric heat glow along bottom edge
+	if _fire_intensity > 0.02:
+		_draw_streak_fire_backdrop(vp)
+
 	if game_mode == "dual_shield":
 		_draw_dual_shield_arena(center)
+		_draw_fire_particles()
 		_draw_particles()
 		_draw_judgements()
 		return
@@ -292,10 +421,13 @@ func _draw() -> void:
 	# 6. Hitscan laser beams
 	_draw_lasers()
 
-	# 7. Central Core Turret
+	# 7. Streak fire aura & Central Core Turret
+	if _fire_intensity > 0.02:
+		_draw_core_fire_aura(center, CORE_HALF)
 	_draw_core_turret(center)
 
-	# 8. Particles & floating judgements
+	# 8. Fire embers, shard particles & floating judgements
+	_draw_fire_particles()
 	_draw_particles()
 	_draw_judgements()
 
@@ -714,6 +846,96 @@ func _draw_lasers() -> void:
 		draw_line(s, e, white_core, maxf(1.5, w * 0.35))
 
 
+func _draw_fire_particles() -> void:
+	for fp in _fire_particles:
+		var ratio: float = clampf(float(fp["life"]) / maxf(0.01, float(fp["max_life"])), 0.0, 1.0)
+		var pos: Vector2 = fp["pos"] as Vector2
+		var base_sz: float = float(fp["size"]) * (0.28 + 0.72 * ratio)
+		var tier: int = int(fp.get("tier", 1))
+		var edge_col: Color = fp["color"] as Color
+		if tier < 3 and ratio < 0.55:
+			edge_col = Color("#FF2A14").lerp(edge_col, ratio / 0.55)
+		var outer_col: Color = edge_col
+		outer_col.a = ratio * 0.42
+		var mid_col: Color = edge_col.lerp(Color("#FFD60A"), ratio * 0.55)
+		mid_col.a = ratio * 0.82
+		var hot_col: Color = Color("#FFFCE6")
+		hot_col.a = ratio * 0.90
+		draw_circle(pos, base_sz * 1.45, outer_col)
+		# Teardrop flame tongue pointing upward
+		var pts: PackedVector2Array = PackedVector2Array([
+			pos + Vector2(0.0, -base_sz * 1.85),
+			pos + Vector2(base_sz * 0.72, 0.0),
+			pos + Vector2(0.0, base_sz * 0.78),
+			pos + Vector2(-base_sz * 0.72, 0.0),
+		])
+		draw_colored_polygon(pts, mid_col)
+		draw_circle(pos + Vector2(0.0, base_sz * 0.1), base_sz * 0.42, hot_col)
+
+
+func _draw_streak_fire_backdrop(vp: Vector2) -> void:
+	var tier: int = get_streak_tier()
+	var flick: float = 1.0 if reduced_motion else (0.86 + 0.14 * sin(_fire_clock * 14.0))
+	var glow_h: float = (92.0 + _fire_intensity * 90.0) * flick
+	var base_c: Color = Color("#FF5A14") if tier <= 2 else Color("#FF2A85")
+	var steps: int = 5
+	for s in range(steps):
+		var frac: float = float(s) / float(steps)
+		var band_h: float = glow_h / float(steps)
+		var band_y: float = vp.y - band_h * float(s + 1)
+		var col: Color = base_c
+		if tier == 1:
+			col = Color("#FFB703").lerp(Color("#FF4D1A"), frac)
+		elif tier >= 3:
+			col = Color("#FF2A85").lerp(Color("#00F0FF"), frac * 0.5)
+		col.a = (1.0 - frac) * _fire_intensity * 0.16
+		draw_rect(Rect2(Vector2(0.0, band_y), Vector2(vp.x, band_h + 1.0)), col, true)
+
+
+func _draw_core_fire_aura(center: Vector2, half_size: float) -> void:
+	var tier: int = get_streak_tier()
+	var outer_c: Color = Color("#FF4D00") if tier <= 2 else Color("#FF2A85")
+	var mid_c: Color = Color("#FFD60A") if tier <= 2 else Color("#00F0FF")
+	var hot_c: Color = Color("#FFF9DB")
+	var flick: float = 1.0 if reduced_motion else (0.82 + 0.18 * sin(_fire_clock * 19.0))
+	var aura_col: Color = outer_c
+	aura_col.a = (0.24 + _fire_intensity * 0.28) * flick
+	var pad: float = 10.0 + _fire_intensity * 10.0
+	draw_rect(Rect2(center - Vector2(half_size + pad, half_size + pad), Vector2((half_size + pad) * 2.0, (half_size + pad) * 2.0)), aura_col, false, 10.0 + _fire_intensity * 6.0)
+
+	# Static subtle rim for Reduced Motion; animated flame tongues otherwise
+	if reduced_motion:
+		return
+	var num_tongues: int = 10 + tier * 4
+	for i in range(num_tongues):
+		var frac: float = float(i) / float(maxi(1, num_tongues - 1))
+		var x_off: float = lerpf(-half_size * 0.92, half_size * 0.92, frac)
+		var wave: float = sin(_fire_clock * (12.0 + float(i % 4) * 2.7) + float(i) * 1.6)
+		var h: float = (18.0 + _fire_intensity * 30.0) * (0.68 + 0.32 * wave)
+		var w: float = 8.0 + _fire_intensity * 6.0
+		var base_pt: Vector2 = center + Vector2(x_off, -half_size + 4.0)
+		var tip_pt: Vector2 = base_pt + Vector2(wave * 7.0, -h)
+		var pts_o: PackedVector2Array = PackedVector2Array([
+			base_pt + Vector2(-w, 4.0),
+			tip_pt,
+			base_pt + Vector2(w, 4.0),
+		])
+		var oc: Color = outer_c
+		oc.a = 0.58 * _fire_intensity
+		draw_colored_polygon(pts_o, oc)
+		var pts_m: PackedVector2Array = PackedVector2Array([
+			base_pt + Vector2(-w * 0.58, 3.0),
+			base_pt + Vector2(wave * 4.5, -h * 0.68),
+			base_pt + Vector2(w * 0.58, 3.0),
+		])
+		var mc: Color = mid_c
+		mc.a = 0.78 * _fire_intensity
+		draw_colored_polygon(pts_m, mc)
+		var hc: Color = hot_c
+		hc.a = 0.85 * _fire_intensity
+		draw_circle(base_pt + Vector2(0.0, -h * 0.16), w * 0.28, hc)
+
+
 func _draw_particles() -> void:
 	for p in _particles:
 		var ratio: float = clampf(float(p["life"]) / float(p["max_life"]), 0.0, 1.0)
@@ -809,6 +1031,8 @@ func _draw_dual_shield_arena(center: Vector2) -> void:
 			_draw_diamond(pos, 6.0, col, Color("#E8FFFF"), 1.0)
 
 	# Central square Core Box (mirrors inner square in user's sketch)
+	if _fire_intensity > 0.02:
+		_draw_core_fire_aura(center, SHIELD_BOX_HALF)
 	var box_rect: Rect2 = Rect2(center - Vector2(SHIELD_BOX_HALF, SHIELD_BOX_HALF), Vector2(SHIELD_BOX_HALF * 2.0, SHIELD_BOX_HALF * 2.0))
 	draw_rect(box_rect, Color("#080D1F"), true)
 	var frame_col: Color = COLOR_DAMAGE.lerp(COLOR_ACTIVE_BORDER, 1.0 - _damage_flash)

@@ -109,6 +109,7 @@ var _offset_toast: Label
 var _combo_box: HBoxContainer
 var _combo_label: Label
 var _mult_label: Label
+var _streak_badge: Label
 var _key_overlay: OsuWidgets.LiveKeyOverlay
 
 # Screen 4 — Slide-Out Settings Drawer widgets
@@ -941,6 +942,11 @@ func _build_gameplay_hud(parent: Control) -> void:
 	_mult_label = _make_badge_lbl("×1", COL_AMBER, 14)
 	_mult_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_combo_box.add_child(_mult_label)
+
+	_streak_badge = _make_badge_lbl("ON FIRE", COL_AMBER, 12)
+	_streak_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_streak_badge.visible = false
+	_combo_box.add_child(_streak_badge)
 
 	# 4. Right-Center Edge: Live Key Overlay
 	_key_overlay = OsuWidgets.LiveKeyOverlay.new()
@@ -1875,6 +1881,10 @@ func show_gameplay(track_name: String, difficulty: String = "normal", mode: Stri
 	_res_title_lbl.text = track_name.to_upper()
 	_res_mode_badge.text = "%s · %s" % [m_txt, difficulty.to_upper()]
 	_last_combo_seen = 0
+	if _combo_label != null:
+		_combo_label.add_theme_color_override("font_color", COL_WHITE)
+	if _streak_badge != null:
+		_streak_badge.visible = false
 	if _key_overlay != null:
 		_key_overlay.reset_counts()
 	replace_screen(_gameplay_hud, null)
@@ -1933,6 +1943,27 @@ func on_score_changed(score: int, combo: int, multiplier: int, accuracy: float, 
 	_rank_badge.text = rank
 	var r_col: Color = COL_AMBER if rank == "SS" else (COL_CYAN if rank == "S" else (COL_EMERALD if rank == "A" else COL_PINK))
 	_rank_badge.add_theme_stylebox_override("normal", NeonTheme.make_badge_style(r_col, 0.25))
+
+	if _combo_label != null and _streak_badge != null:
+		if combo >= 50:
+			_combo_label.add_theme_color_override("font_color", COL_PINK)
+			_streak_badge.text = "OVERDRIVE"
+			_streak_badge.add_theme_stylebox_override("normal", NeonTheme.make_badge_style(COL_PINK, 0.34))
+			_streak_badge.visible = true
+		elif combo >= 25:
+			var flame_c: Color = Color("#FF6B1A")
+			_combo_label.add_theme_color_override("font_color", flame_c)
+			_streak_badge.text = "BLAZING"
+			_streak_badge.add_theme_stylebox_override("normal", NeonTheme.make_badge_style(flame_c, 0.32))
+			_streak_badge.visible = true
+		elif combo >= 10:
+			_combo_label.add_theme_color_override("font_color", COL_AMBER)
+			_streak_badge.text = "ON FIRE"
+			_streak_badge.add_theme_stylebox_override("normal", NeonTheme.make_badge_style(COL_AMBER, 0.28))
+			_streak_badge.visible = true
+		else:
+			_combo_label.add_theme_color_override("font_color", COL_WHITE)
+			_streak_badge.visible = false
 
 	if combo > _last_combo_seen and _combo_box != null and not _reduced_motion:
 		if _combo_tween != null and _combo_tween.is_valid():

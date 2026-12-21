@@ -390,6 +390,25 @@ func _run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_scores_smoke.json"))
 	print("  score store verified: top-5 sort & NEW RECORD detection")
 
+	# Verify Streak Fire VFX tiers, particle emission & reset
+	var a_vfx: ArenaRenderer = main_node.get("arena") as ArenaRenderer
+	a_vfx.reduced_motion = false
+	a_vfx.streak_combo = 0
+	_assert(a_vfx.get_streak_tier() == 0, "combo 0 should be tier 0")
+	a_vfx.streak_combo = 10
+	_assert(a_vfx.get_streak_tier() == 1, "combo 10 should be tier 1 (ON FIRE)")
+	a_vfx.streak_combo = 25
+	_assert(a_vfx.get_streak_tier() == 2, "combo 25 should be tier 2 (BLAZING)")
+	a_vfx.streak_combo = 50
+	_assert(a_vfx.get_streak_tier() == 3, "combo 50 should be tier 3 (OVERDRIVE)")
+	a_vfx.streak_combo = 30
+	for _s in range(6):
+		a_vfx._process(0.05)
+	_assert((a_vfx.get("_fire_particles") as Array).size() > 0, "fire particles should spawn at combo 30")
+	a_vfx.clear_effects()
+	_assert(a_vfx.streak_combo == 0 and (a_vfx.get("_fire_particles") as Array).is_empty(), "clear_effects should reset streak fire")
+	print("  streak fire VFX verified: tiers 0-3, particles & reset")
+
 	main_node.call("set_game_mode", "shooter")
 	main_node.call("reset_keybinds")
 	main_node.queue_free()
