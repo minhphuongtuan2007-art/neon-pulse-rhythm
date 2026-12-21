@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal play_requested()
 signal song_select_requested()
+signal main_menu_returned()
 signal load_mp3_requested()
 signal track_selected(track_id: String)
 signal mode_changed(mode: String)
@@ -1881,8 +1882,11 @@ func update_live_key(lane_or_red: int, active: bool, is_shield: bool = false, sh
 
 
 func show_title() -> void:
+	var leaving_ss: bool = (_song_select_screen != null and _song_select_screen.visible)
 	replace_screen(_main_menu_screen, _menu_play_btn)
 	_countdown_label.visible = false
+	if leaving_ss:
+		main_menu_returned.emit()
 
 
 func show_song_select() -> void:

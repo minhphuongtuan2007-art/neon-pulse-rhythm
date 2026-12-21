@@ -430,6 +430,17 @@ func _run() -> void:
 	_assert(int(main_node.call("get_game_state")) == 2 and not bool(main_node.get("_resuming_from_pause")), "expected PLAYING (2) after 3-2-1 resume countdown")
 	print("  resume countdown verified: PAUSED -> 3-2-1 -> PLAYING")
 
+	# Verify Song Select preview starts at Drop 1 (18.75s) and stops cleanly restoring 0 dB
+	main_node.set("_state", 0) # TITLE
+	main_node.call("_on_track_selected", "demo")
+	_assert(bool(main_node.call("is_previewing")), "selecting a track in TITLE should start song preview")
+	_assert(is_equal_approx(float(main_node.get("_preview_start_sec")), 18.75), "demo preview should start at Drop 1 (18.75s), got %.2f" % float(main_node.get("_preview_start_sec")))
+	var mp: AudioStreamPlayer = main_node.get("music_player") as AudioStreamPlayer
+	_assert(mp.playing, "music_player should be playing during preview")
+	main_node.call("stop_song_preview")
+	_assert(not bool(main_node.call("is_previewing")) and is_equal_approx(mp.volume_db, 0.0), "stop_song_preview should reset state and restore 0 dB")
+	print("  song preview verified: Drop 1 start (18.75s) & clean stop")
+
 	main_node.call("set_game_mode", "shooter")
 	main_node.call("reset_keybinds")
 	main_node.queue_free()

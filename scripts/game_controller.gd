@@ -103,6 +103,10 @@ var _last_countdown_int: int = 3
 var _resuming_from_pause: bool = false
 var _paused_song_time: float = 0.0
 var _shake_strength: float = 0.0
+var _is_previewing: bool = false
+var _preview_start_sec: float = 0.0
+var _preview_end_sec: float = 0.0
+var _preview_fade: float = 0.0
 
 var _score: int = 0
 var _combo: int = 0
@@ -144,7 +148,8 @@ func _ready() -> void:
 
 	# Connect HUD interaction signals (HUD -> game)
 	hud.play_requested.connect(start_game)
-	hud.song_select_requested.connect(_refresh_leaderboard_and_ranks)
+	hud.song_select_requested.connect(_on_song_select_opened)
+	hud.main_menu_returned.connect(stop_song_preview)
 	hud.load_mp3_requested.connect(func() -> void: file_dialog.popup_centered_ratio(0.65))
 	hud.track_selected.connect(_on_track_selected)
 	hud.mode_changed.connect(set_game_mode)
@@ -386,6 +391,67 @@ func _scan_song_library() -> void:
 		hud.set_track_list(_library_tracks, _selected_track_id)
 
 
+func _on_song_select_opened() -> void:
+	_refresh_leaderboard_and_ranks()
+	start_song_preview()
+
+
+func _compute_preview_start_sec() -> float:
+	var sections: Array = _chart.get("sections", []) as Array
+	var max_start: float = maxf(0.0, _duration - 8.0)
+	# Prefer first "drop" section
+	for s_item in sections:
+		var sd: Dictionary = s_item as Dictionary
+		if str(sd.get("label", "")) == "drop":
+			var st: float = float(sd.get("start", 0.0))
+			if st >= 4.0 and st <= max_start:
+				return st
+	# Otherwise pick highest-energy section inside [4.0, duration - 8.0]
+	var best_st: float = -1.0
+	var best_e: float = -1.0
+	for s_item in sections:
+		var sd: Dictionary = s_item as Dictionary
+		var st: float = float(sd.get("start", 0.0))
+		var e: float = float(sd.get("energy", 0.0))
+		if st >= 4.0 and st <= max_start and e > best_e:
+			best_e = e
+			best_st = st
+	if best_st >= 0.0:
+		return best_st
+	return clampf(_duration * 0.28, 0.0, maxf(0.0, _duration - 10.0))
+
+
+func start_song_preview() -> void:
+	if _state != GameState.TITLE or music_player == null:
+		return
+	var stream: AudioStream = _custom_mp3_stream if _custom_mp3_stream != null else _demo_stream
+	if stream == null:
+		return
+	_preview_start_sec = _compute_preview_start_sec()
+	_preview_end_sec = minf(maxf(_duration - 0.5, _preview_start_sec + 4.0), _preview_start_sec + 20.0)
+	music_player.stop()
+	music_player.stream_paused = false
+	music_player.pitch_scale = 1.0
+	music_player.stream = stream
+	music_player.volume_db = -30.0
+	music_player.play(_preview_start_sec)
+	_preview_fade = 0.0
+	_is_previewing = true
+
+
+func stop_song_preview() -> void:
+	if _is_previewing:
+		_is_previewing = false
+		_preview_fade = 0.0
+		if music_player != null:
+			music_player.stop()
+			music_player.volume_db = 0.0
+
+
+func is_previewing() -> bool:
+	return _is_previewing
+
+
 func _on_track_selected(track_id: String) -> void:
 	_selected_track_id = track_id
 	if track_id == "demo" or track_id == "":
@@ -393,6 +459,7 @@ func _on_track_selected(track_id: String) -> void:
 		_custom_mp3_stream = null
 		_rebuild_active_chart()
 		_refresh_leaderboard_and_ranks()
+		start_song_preview()
 		return
 	var stream: AudioStreamMP3 = SynthAudio.load_mp3_file(track_id)
 	if stream == null:
@@ -403,6 +470,7 @@ func _on_track_selected(track_id: String) -> void:
 	_user_overrode_bpm = false
 	_rebuild_active_chart()
 	_refresh_leaderboard_and_ranks()
+	start_song_preview()
 
 
 func set_keybind(action: String, keycode: int) -> void:
@@ -589,6 +657,8 @@ func _on_mp3_selected(path: String) -> void:
 		_library_tracks.append({"id": path, "label": path.get_file(), "path": path})
 	hud.set_track_list(_library_tracks, _selected_track_id)
 	_rebuild_active_chart()
+	if _state == GameState.TITLE:
+		start_song_preview()
 
 
 func _emit_track_telemetry(source_tag: String, source_color: Color) -> void:
@@ -679,6 +749,7 @@ func _rebuild_active_chart() -> void:
 
 
 func start_game() -> void:
+	stop_song_preview()
 	_rebuild_active_chart()
 
 	var meta: Dictionary = _chart.get("meta", {}) as Dictionary
@@ -757,6 +828,7 @@ func start_game() -> void:
 
 	music_player.stop()
 	music_player.stream_paused = false
+	music_player.volume_db = 0.0
 	music_player.pitch_scale = _speed_scale
 	music_player.stream = _custom_mp3_stream if _custom_mp3_stream != null else _demo_stream
 
@@ -773,12 +845,15 @@ func start_game() -> void:
 func _return_to_song_select() -> void:
 	music_player.stop()
 	music_player.stream_paused = false
+	music_player.volume_db = 0.0
 	_resuming_from_pause = false
+	_is_previewing = false
 	_state = GameState.TITLE
 	arena.clear_effects()
 	_sync_arena_idle()
 	_refresh_leaderboard_and_ranks()
 	hud.show_song_select()
+	start_song_preview()
 
 
 func _sync_arena_idle() -> void:
@@ -836,16 +911,27 @@ func _process(delta: float) -> void:
 	elif camera != null:
 		camera.offset = Vector2.ZERO
 
-	# Update spectrum bass energy for neon pulse
-	if _state == GameState.PLAYING and _spectrum != null:
+	# Smooth fade-in / tail fade-out loop for Song Select preview
+	if _state == GameState.TITLE and _is_previewing and music_player != null:
+		_preview_fade = minf(1.0, _preview_fade + delta / 0.45)
+		var p_pos: float = music_player.get_playback_position()
+		if not music_player.playing or p_pos >= _preview_end_sec:
+			music_player.play(_preview_start_sec)
+			_preview_fade = 0.0
+			p_pos = _preview_start_sec
+		var tail: float = clampf((_preview_end_sec - p_pos) / 1.2, 0.0, 1.0)
+		music_player.volume_db = linear_to_db(maxf(0.001, _preview_fade * tail * 0.85))
+
+	# Update spectrum bass energy for neon pulse (live preview drives Song Select emblem!)
+	if (_state == GameState.PLAYING or _is_previewing) and _spectrum != null:
 		var mag_vec: Vector2 = _spectrum.get_magnitude_for_frequency_range(20.0, 150.0)
 		var mag: float = maxf(mag_vec.x, mag_vec.y)
 		var target_bass: float = clampf(mag * 4.5, 0.0, 1.0)
 		arena.bass_energy = lerpf(arena.bass_energy, target_bass, minf(1.0, delta * 18.0))
 	else:
 		arena.bass_energy = lerpf(arena.bass_energy, 0.28 + 0.22 * sin(float(Time.get_ticks_msec()) * 0.0055), minf(1.0, delta * 6.0))
-		if hud != null:
-			hud.update_menu_pulse(arena.bass_energy)
+	if _state != GameState.PLAYING and hud != null:
+		hud.update_menu_pulse(arena.bass_energy)
 
 	if _state == GameState.COUNTDOWN:
 		_countdown_timer -= delta
