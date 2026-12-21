@@ -244,23 +244,26 @@ static func generate_demo_chart(difficulty: String = "normal") -> Dictionary:
 	# Hand-shaped phrase schedule aligned to bars (1 bar = 4 beats = 1.875s)
 	# Each tuple: [start_beat, end_beat_exclusive, dir, energy_mode]
 	# Gaps at direction switches enforce cooldown on Easy/Normal/Hard cleanly.
+	# Phrase boundaries locked 1:1 to real Neon Drive audio sections:
+	# intro 0..15, verse 16..31, buildup 32..39, DROP 1 = beat 40 (18.75s),
+	# BREAKDOWN = beat 56 (26.25s), DROP 2 = beat 64 (30.0s), outro = beat 80 (37.5s).
+	# Brief breath at end of each phrase enforces direction-switch cooldown + telegraph cleanly.
 	var phrases: Array = [
-		[6, 18, "UP", "intro"],
-		[22, 34, "RIGHT", "verse"],
-		[38, 52, "DOWN", "drop"],
-		[56, 70, "LEFT", "drop"],
-		[74, 92, "UP", "outro"],
+		[6, 15, "UP", "intro"],
+		[18, 29, "RIGHT", "verse"],
+		[32, 37, "RIGHT", "buildup"],
+		[40, 53, "DOWN", "drop"],
+		[56, 61, "DOWN", "breakdown"],
+		[64, 77, "LEFT", "drop"],
+		[80, 92, "UP", "outro"],
 	] if diff == "easy" else [
 		[6, 14, "UP", "intro"],
-		[16, 24, "RIGHT", "verse"],
-		[26, 32, "DOWN", "verse"],
-		[34, 40, "LEFT", "buildup"],
-		[42, 48, "UP", "drop"],
-		[50, 56, "RIGHT", "drop"],
-		[58, 64, "DOWN", "breakdown"],
-		[66, 72, "LEFT", "drop"],
-		[74, 80, "UP", "drop"],
-		[82, 92, "RIGHT", "outro"],
+		[16, 30, "RIGHT", "verse"],
+		[32, 38, "DOWN", "buildup"],
+		[40, 54, "UP", "drop"],
+		[56, 62, "DOWN", "breakdown"],
+		[64, 78, "LEFT", "drop"],
+		[80, 92, "RIGHT", "outro"],
 	]
 
 	var lead_sec: float = get_telegraph_lead_sec(bpm)
@@ -302,41 +305,53 @@ static func generate_demo_chart(difficulty: String = "normal") -> Dictionary:
 				continue
 
 			var local_b: int = b - start_beat
+			var b_mod: int = b % 8
 			var lanes_on_beat: Array[int] = []
 			var hold_dur: float = 0.0
 
+			# Map lanes deterministically to Neon Drive's audible lead melody & drums:
+			# 1 = Kick/Bass/Low, 2 = Snare/Low-Mid, 3 = Mid-High Lead, 4 = High Peak/Drop Crash
 			if mode == "intro" or mode == "outro":
-				if diff == "easy" and (local_b % 2 == 1):
+				if diff == "easy" and (b_mod % 2 == 1) and b_mod != 2:
 					continue
-				lanes_on_beat.append(1 + (local_b % 4))
-				# Musical sustained hold note on bar accent
-				if local_b == 2 and (b + 2) < end_beat and t_beat + beat_sec * 1.25 <= duration - 0.55:
+				var intro_lanes: Array[int] = [1, 2, 3, 3, 2, 2, 1, 1]
+				lanes_on_beat.append(intro_lanes[b_mod])
+				# Sustained pad shimmer plays on b_mod == 2
+				if b_mod == 2 and (b + 2) <= end_beat and t_beat + beat_sec * 1.25 <= duration - 0.55:
 					hold_dur = snappedf(beat_sec * 1.25, 0.001)
 					skip_until_beat = b + 2
-			elif mode == "verse" or mode == "breakdown":
-				if diff == "easy" and (local_b % 2 == 1):
+			elif mode == "verse":
+				if diff == "easy" and (b_mod % 2 == 1) and b_mod != 4:
 					continue
-				var pattern_v: Array[int] = [1, 2, 3, 2, 1, 4, 3, 2]
-				lanes_on_beat.append(pattern_v[local_b % pattern_v.size()])
-				if mode == "breakdown" and local_b == 0 and (b + 2) < end_beat and t_beat + beat_sec * 1.4 <= duration - 0.55:
-					hold_dur = snappedf(beat_sec * 1.4, 0.001)
+				var verse_lanes: Array[int] = [1, 2, 3, 2, 4, 4, 3, 2]
+				lanes_on_beat.append(verse_lanes[b_mod])
+				# Sustained pad shimmer plays on b_mod == 4
+				if b_mod == 4 and (b + 2) <= end_beat and t_beat + beat_sec * 1.20 <= duration - 0.55:
+					hold_dur = snappedf(beat_sec * 1.20, 0.001)
 					skip_until_beat = b + 2
-				elif local_b == 4 and (b + 2) < end_beat and t_beat + beat_sec * 1.1 <= duration - 0.55:
-					hold_dur = snappedf(beat_sec * 1.1, 0.001)
+			elif mode == "breakdown":
+				if diff == "easy" and (b_mod % 2 == 1) and b_mod != 0 and b_mod != 4:
+					continue
+				var break_lanes: Array[int] = [3, 3, 4, 3, 2, 2, 1, 1]
+				lanes_on_beat.append(break_lanes[b_mod])
+				# Sustained pad shimmer plays on b_mod == 0 and b_mod == 4
+				if (b_mod == 0 or b_mod == 4) and (b + 2) <= end_beat and t_beat + beat_sec * 1.25 <= duration - 0.55:
+					hold_dur = snappedf(beat_sec * 1.25, 0.001)
 					skip_until_beat = b + 2
 			elif mode == "buildup":
-				if diff == "easy" and (local_b % 2 == 1):
+				if diff == "easy" and (b_mod % 2 == 1):
 					continue
-				var pattern_b: Array[int] = [1, 2, 3, 4, 3, 2]
-				lanes_on_beat.append(pattern_b[local_b % pattern_b.size()])
-			else: # drop
-				if diff == "easy" and (local_b % 2 == 1):
+				var buildup_lanes: Array[int] = [1, 2, 3, 2, 4, 4, 3, 4]
+				lanes_on_beat.append(buildup_lanes[b_mod])
+			else: # drop (b_mod == 0 is the exact Drop crash/stab!)
+				if diff == "easy" and (b_mod % 2 == 1):
 					continue
-				var pattern_d: Array[int] = [1, 3, 2, 4, 1, 4, 2, 3]
-				var primary_lane: int = pattern_d[local_b % pattern_d.size()]
+				var drop_lanes: Array[int] = [4, 3, 2, 1, 2, 3, 4, 4]
+				var primary_lane: int = drop_lanes[b_mod]
 				lanes_on_beat.append(primary_lane)
-				if allow_chords and ((local_b == 0) or (local_b == 4) or (diff == "hard" and local_b % 4 == 0)):
-					var second_lane: int = ((primary_lane + 1) % 4) + 1
+				# Double notes ONLY on Drop downbeat crash (b_mod == 0) and chord accent (b_mod == 4)
+				if allow_chords and (b_mod == 0 or (diff == "hard" and b_mod == 4)):
+					var second_lane: int = 1 if primary_lane == 4 else ((primary_lane + 1) % 4) + 1
 					lanes_on_beat.append(second_lane)
 
 			if not lanes_on_beat.is_empty():
@@ -632,6 +647,222 @@ static func _build_generic_sections(duration: float) -> Array:
 		{"start": snappedf(d * 0.78, 0.01), "end": snappedf(d * 0.92, 0.01), "label": "drop", "energy": 1.00},
 		{"start": snappedf(d * 0.92, 0.01), "end": snappedf(d, 0.01), "label": "outro", "energy": 0.32},
 	]
+
+
+static func generate_audio_synced_chart(title: String, audio_file: String, analysis: Dictionary, difficulty: String = "normal") -> Dictionary:
+	var diff: String = difficulty.to_lower()
+	if not DIFFICULTY_CONFIG.has(diff):
+		diff = "normal"
+	var bpm: float = maxf(60.0, float(analysis.get("bpm", 128.0)))
+	var duration: float = maxf(8.0, float(analysis.get("duration", 45.0)))
+	var raw_onsets: Array = analysis.get("onsets", []) as Array
+	if raw_onsets.is_empty():
+		return generate_procedural_chart(title, audio_file, bpm, duration, diff)
+
+	var cfg: Dictionary = get_config(diff)
+	var approach_time: float = float(cfg.get("approach_time", 2.15))
+	var min_gap: float = float(cfg.get("min_gap", 0.24))
+	var cooldown_sec: float = get_dir_cooldown_sec(diff, bpm)
+	var lead_sec: float = get_telegraph_lead_sec(bpm)
+	var phrase_min: int = int(cfg.get("phrase_min", 6))
+	var phrase_max: int = int(cfg.get("phrase_max", 12))
+	var allow_chords: bool = bool(cfg.get("allow_chords", false))
+	var end_limit: float = duration - 0.55
+
+	var sections: Array = (analysis.get("sections", []) as Array).duplicate(true)
+	if sections.is_empty():
+		sections = _build_generic_sections(duration)
+
+	var strength_floor: float = 0.62 if diff == "easy" else (0.34 if diff == "normal" else 0.14)
+	var eff_min_gap: float = maxf(min_gap, 0.52 if diff == "easy" else (0.28 if diff == "normal" else 0.15))
+
+	var candidates: Array = []
+	for item in raw_onsets:
+		var od: Dictionary = item as Dictionary
+		var t: float = float(od.get("time", -1.0))
+		if t < approach_time or t > end_limit:
+			continue
+		var st: float = float(od.get("strength", 0.0))
+		var on_b: bool = bool(od.get("on_beat", false))
+		var req: float = strength_floor * (0.78 if on_b else 1.08)
+		if st >= req:
+			candidates.append(od)
+
+	if candidates.size() < 12:
+		candidates.clear()
+		for item in raw_onsets:
+			var od: Dictionary = item as Dictionary
+			var t: float = float(od.get("time", -1.0))
+			if t >= approach_time and t <= end_limit:
+				candidates.append(od)
+
+	if candidates.is_empty():
+		return generate_procedural_chart(title, audio_file, bpm, duration, diff)
+
+	var notes: Array = []
+	var telegraphs: Array = []
+	var dir_idx: int = 0
+	var current_dir: String = DIRS[dir_idx]
+	var phrase_count: int = 0
+	var phrase_target: int = phrase_min
+	var last_end_time: float = -10.0
+	var last_lane: int = 0
+	var same_lane_streak: int = 0
+	var next_pair_id: int = 1
+	var last_section_lbl: String = ""
+
+	var i: int = 0
+	while i < candidates.size():
+		var od: Dictionary = candidates[i] as Dictionary
+		var t: float = snappedf(float(od.get("time", 0.0)), 0.001)
+		if last_end_time >= 0.0 and (t - last_end_time) < eff_min_gap:
+			i += 1
+			continue
+
+		var sec_energy: float = _section_energy_at(sections, t)
+		var sec_lbl: String = _section_label_at(sections, t)
+		var want_switch: bool = (
+			not notes.is_empty()
+			and (phrase_count >= phrase_target or (phrase_count >= maxi(4, phrase_min - 2) and sec_lbl != last_section_lbl and sec_lbl != ""))
+		)
+		if want_switch:
+			if (t - last_end_time) >= cooldown_sec + 0.01:
+				dir_idx = (dir_idx + 1) % 4
+				current_dir = DIRS[dir_idx]
+				var t_tele: float = maxf(0.0, t - lead_sec)
+				telegraphs.append({
+					"time": snappedf(t_tele, 0.001),
+					"toDir": current_dir,
+					"duration": snappedf(lead_sec, 0.001),
+				})
+				phrase_count = 0
+				phrase_target = phrase_max if diff == "easy" else phrase_min + ((notes.size() + i) % maxi(1, phrase_max - phrase_min + 1))
+			else:
+				i += 1
+				continue
+
+		last_section_lbl = sec_lbl
+		var lane_a: int = clampi(int(od.get("primary_lane", 1)), 1, 4)
+		var lane_b: int = clampi(int(od.get("secondary_lane", (lane_a % 4) + 1)), 1, 4)
+		if lane_b == lane_a:
+			lane_b = (lane_a % 4) + 1
+		if lane_a == last_lane:
+			same_lane_streak += 1
+			if same_lane_streak >= 3:
+				lane_a = lane_b
+				same_lane_streak = 0
+		else:
+			same_lane_streak = 0
+		last_lane = lane_a
+
+		var strength: float = float(od.get("strength", 0.5))
+		var on_beat: bool = bool(od.get("on_beat", false))
+		var sus_sec: float = float(od.get("sustain_sec", 0.0))
+
+		var next_t: float = end_limit + 10.0
+		if i + 1 < candidates.size():
+			next_t = float((candidates[i + 1] as Dictionary).get("time", end_limit + 10.0))
+
+		var make_double: bool = (
+			allow_chords
+			and on_beat
+			and sec_energy >= 0.72
+			and strength >= (0.88 if diff == "normal" else 0.74)
+			and phrase_count >= 1
+		)
+		var desired_hold: float = clampf(sus_sec, 0.48, 1.35)
+		var make_hold: bool = (
+			not make_double
+			and sus_sec >= 0.48
+			and (t + desired_hold) <= end_limit
+			and (next_t - (t + desired_hold)) >= (min_gap + 0.04)
+		)
+
+		if make_double:
+			var pid: int = next_pair_id
+			next_pair_id += 1
+			notes.append({
+				"id": notes.size() + 1,
+				"time": t,
+				"dir": current_dir,
+				"lane": lane_a,
+				"band": BAND_NAMES[lane_a - 1],
+				"type": "double",
+				"duration": 0.0,
+				"pairId": pid,
+			})
+			notes.append({
+				"id": notes.size() + 1,
+				"time": t,
+				"dir": current_dir,
+				"lane": lane_b,
+				"band": BAND_NAMES[lane_b - 1],
+				"type": "double",
+				"duration": 0.0,
+				"pairId": pid,
+			})
+			phrase_count += 2
+			last_end_time = t
+		elif make_hold:
+			notes.append({
+				"id": notes.size() + 1,
+				"time": t,
+				"dir": current_dir,
+				"lane": lane_a,
+				"band": BAND_NAMES[lane_a - 1],
+				"type": "hold",
+				"duration": snappedf(desired_hold, 0.001),
+			})
+			phrase_count += 1
+			last_end_time = t + desired_hold
+		else:
+			notes.append({
+				"id": notes.size() + 1,
+				"time": t,
+				"dir": current_dir,
+				"lane": lane_a,
+				"band": BAND_NAMES[lane_a - 1],
+				"type": "tap",
+				"duration": 0.0,
+			})
+			phrase_count += 1
+			last_end_time = t
+
+		i += 1
+
+	if notes.is_empty():
+		return generate_procedural_chart(title, audio_file, bpm, duration, diff)
+
+	notes.sort_custom(_sort_notes_asc)
+	for ni in range(notes.size()):
+		(notes[ni] as Dictionary)["id"] = ni + 1
+
+	var result: Dictionary = {
+		"version": 1,
+		"meta": {
+			"title": title,
+			"audioFile": audio_file,
+			"difficulty": diff,
+			"bpm": bpm,
+			"duration": duration,
+			"offsetSec": 0.0,
+			"approachTime": approach_time,
+		},
+		"sections": sections,
+		"telegraphs": telegraphs,
+		"notes": notes,
+	}
+	if not validate_chart(result).is_empty():
+		return generate_procedural_chart(title, audio_file, bpm, duration, diff)
+	return result
+
+
+static func _section_label_at(sections: Array, time_sec: float) -> String:
+	for s_item in sections:
+		var sd: Dictionary = s_item as Dictionary
+		if time_sec >= float(sd.get("start", 0.0)) and time_sec < float(sd.get("end", 0.0)):
+			return str(sd.get("label", ""))
+	return ""
 
 
 static func _section_energy_at(sections: Array, time_sec: float) -> float:

@@ -56,11 +56,18 @@ static func _synth_section_block(mode: String, num_samples: int, beat_sec: float
 		196.0, 246.94, 293.66, 392.0,
 		220.0, 329.63, 392.0, 523.25,
 	]
+	# Distinct melodic lead hook per 8-beat block (aligns 1:1 with BeatmapData.generate_demo_chart)
+	var lead_intro: Array[float] = [440.0, 523.25, 659.25, 659.25, 587.33, 523.25, 440.0, 392.0]
+	var lead_verse: Array[float] = [440.0, 523.25, 587.33, 523.25, 659.25, 659.25, 587.33, 523.25]
+	var lead_drop: Array[float] = [880.0, 783.99, 659.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
+	var lead_break: Array[float] = [523.25, 523.25, 659.25, 587.33, 440.0, 440.0, 392.0, 329.63]
 
 	var inv_sr: float = 1.0 / float(SAMPLE_RATE)
 	var step_sec: float = beat_sec * 0.25 # 16th note
 	var bass_phase: float = 0.0
 	var lead_phase: float = 0.0
+	var mel_phase: float = 0.0
+	var pad_phase: float = 0.0
 	var rng_state: int = 1234567
 
 	var has_kick: bool = mode != "breakdown"
@@ -68,7 +75,7 @@ static func _synth_section_block(mode: String, num_samples: int, beat_sec: float
 	var has_hat: bool = mode != "intro"
 	var has_arp: bool = mode != "outro"
 	var bass_gain: float = 0.24 if mode == "drop" else (0.16 if mode == "verse" or mode == "buildup" else 0.10)
-	var arp_gain: float = 0.14 if mode == "drop" else (0.11 if mode == "buildup" or mode == "breakdown" else 0.08)
+	var arp_gain: float = 0.11 if mode == "drop" else (0.09 if mode == "buildup" or mode == "breakdown" else 0.06)
 
 	for i in range(num_samples):
 		var t: float = float(i) * inv_sr
@@ -98,6 +105,14 @@ static func _synth_section_block(mode: String, num_samples: int, beat_sec: float
 				var noise: float = (float(rng_state) / 1073741824.0) - 1.0
 				var sn_env: float = exp(-sn_t * 28.0)
 				sample += (noise * 0.65 + sin(TAU * 195.0 * sn_t) * 0.35) * sn_env * 0.24
+
+		# Drop downbeat crash + bright synth stab on beat 0 of every drop block
+		if mode == "drop" and beat_idx == 0 and beat_local < 0.55:
+			rng_state = (rng_state * 1103515245 + 12345) & 0x7fffffff
+			var cr_noise: float = (float(rng_state) / 1073741824.0) - 1.0
+			var cr_env: float = exp(-beat_local * 6.5)
+			var stab: float = (sin(TAU * 440.0 * beat_local) + sin(TAU * 523.25 * beat_local) + sin(TAU * 659.25 * beat_local)) * 0.33
+			sample += (cr_noise * 0.14 + stab * 0.22) * cr_env
 
 		# Crisp hi-hat on off-beat 8ths (or 16ths in drop)
 		if has_hat:
@@ -129,6 +144,34 @@ static func _synth_section_block(mode: String, num_samples: int, beat_sec: float
 				if step_idx % 2 == 1:
 					arp_env *= 0.2
 			sample += (sq * 0.35 + tri * 0.65) * arp_env * arp_gain
+
+		# Clear beat-locked melodic lead hook (makes note rhythm unmistakable)
+		var b_mod: int = beat_idx % 8
+		var mel_freq: float = 0.0
+		if mode == "intro" or mode == "outro":
+			mel_freq = lead_intro[b_mod]
+		elif mode == "verse" or mode == "buildup":
+			mel_freq = lead_verse[b_mod]
+		elif mode == "drop":
+			mel_freq = lead_drop[b_mod]
+		else:
+			mel_freq = lead_break[b_mod]
+		mel_phase = fmod(mel_phase + mel_freq * inv_sr, 1.0)
+		var mel_wave: float = sin(TAU * mel_phase) * 0.65 + (1.0 - 4.0 * absf(mel_phase - 0.5)) * 0.35
+		var is_hold_beat: bool = (
+			((mode == "intro" or mode == "outro") and b_mod == 2)
+			or ((mode == "verse") and b_mod == 4)
+			or ((mode == "breakdown") and (b_mod == 0 or b_mod == 4))
+		)
+		var mel_env: float = exp(-beat_local * (1.8 if is_hold_beat else 6.8))
+		var mel_gain: float = 0.17 if mode == "drop" else (0.14 if is_hold_beat else 0.11)
+		sample += mel_wave * mel_env * mel_gain
+
+		# Sustained warm pad shimmer on hold-note beats
+		if is_hold_beat:
+			pad_phase = fmod(pad_phase + (mel_freq * 0.5) * inv_sr, 1.0)
+			var pad_env: float = exp(-beat_local * 1.45)
+			sample += (sin(TAU * pad_phase) * 0.7 + sin(TAU * pad_phase * 1.5) * 0.3) * pad_env * 0.11
 
 		# Soft clip limiter and pack signed 16-bit LE
 		var clamped: float = clampf(tanh(sample * 1.15), -0.98, 0.98)

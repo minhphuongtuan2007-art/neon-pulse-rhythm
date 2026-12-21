@@ -5,7 +5,7 @@ A neon futuristic rhythm game built in **Godot 4.8** featuring two distinct game
 Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synthwave track (no external audio required).
 
 ## Download Playable Build (Windows x64)
-- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (v1.1.0, self-contained Godot 4.8 release build, no installation required)
+- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (v1.2.0, self-contained Godot 4.8 release build, no installation required)
 - **How to run:**
   1. Extract `NeonPulse4x4-Windows-x64.zip`.
   2. Run `NeonPulse4x4/NeonPulse4x4.exe`.
@@ -33,6 +33,8 @@ Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synth
 ## UI & Features
 - **osu!-inspired 5-screen UI suite:** Main Menu with beat-pulsing emblem, Song Select Carousel with top-5 local leaderboards & expandable difficulty cards, Gameplay HUD with radial progress ring & live key overlay, Pause menu, and Ranking Results screen.
 - **Slide-out Settings Drawer:** Rebindable keys (with built-in presets such as `arrows_zxcv` and `wasd_jkl`), Music/SFX volume sliders, audio offset tuning, Reduced Motion toggle, and **Assist & Difficulty** controls.
+- **Built-in Audio-Synced MP3 Charting (v1.2.0):** Drop any `.mp3` into the game (or `songs/` folder) and `AudioAnalyzer` automatically decodes it in pure GDScript to detect BPM, beat phase, energy sections, onsets, sustained holds, and 4-band frequency lanes — no Python or `ffmpeg` required!
+- **Melodic Rhythm Lock (*Neon Drive*):** Demo synthwave audio and beatmap are locked 1:1 to section downbeats (`DROP 1 @ 18.75s`, `DROP 2 @ 30.0s`), audible lead melody hooks, drop crashes (`2×` doubles on Normal/Hard), and sustained pad holds.
 - **Accessibility & Difficulty Balance (v1.1.0):**
   - Defaults to **Easy** (slower approach speed `2.8s`, wider spacing, tap + hold notes only — no `2×` doubles on Easy).
   - Difficulty-scaled miss HP drain (`-4 HP` Easy, `-6 HP` Normal, `-8 HP` Hard) with faster healing (`+3 HP` every 5 hits).

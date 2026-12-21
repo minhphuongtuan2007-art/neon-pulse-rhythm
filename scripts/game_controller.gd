@@ -66,6 +66,8 @@ var _difficulty: String = "easy"
 var _custom_mp3_path: String = ""
 var _custom_mp3_stream: AudioStreamMP3 = null
 var _custom_bpm: float = 128.0
+var _user_overrode_bpm: bool = false
+var _mp3_analysis_cache: Dictionary = {}
 var _demo_stream: AudioStreamWAV = null
 var _chart: Dictionary = {}
 var _runtime_notes: Array = []
@@ -373,6 +375,7 @@ func _on_track_selected(track_id: String) -> void:
 		return
 	_custom_mp3_path = track_id
 	_custom_mp3_stream = stream
+	_user_overrode_bpm = false
 	_rebuild_active_chart()
 	_refresh_leaderboard_and_ranks()
 
@@ -530,6 +533,7 @@ func _on_difficulty_changed(diff: String) -> void:
 
 func _on_bpm_changed(bpm: float) -> void:
 	_custom_bpm = clampf(bpm, 60.0, 220.0)
+	_user_overrode_bpm = true
 	if _custom_mp3_stream != null:
 		_rebuild_active_chart()
 
@@ -549,6 +553,7 @@ func _on_mp3_selected(path: String) -> void:
 		return
 	_custom_mp3_path = path
 	_custom_mp3_stream = stream
+	_user_overrode_bpm = false
 	_selected_track_id = path
 	var found: bool = false
 	for item in _library_tracks:
@@ -602,10 +607,37 @@ func _rebuild_active_chart() -> void:
 		else:
 			hud.set_status("Chart invalid (%s); using generated chart." % str(res.get("error", "")), true)
 
-	# Generate an instant playable procedural chart for the MP3 at chosen BPM
+	# Analyze real audio onsets, BPM & 4-band frequency energy right inside Godot!
 	var mp3_len: float = _custom_mp3_stream.get_length()
 	if mp3_len < 6.0:
 		mp3_len = 60.0
+	var bpm_hint: float = _custom_bpm if _user_overrode_bpm else 0.0
+	var cache_key: String = "%s|%.1f" % [_custom_mp3_path, bpm_hint]
+	var analysis: Dictionary = {}
+	if _mp3_analysis_cache.has(cache_key):
+		analysis = _mp3_analysis_cache[cache_key] as Dictionary
+	else:
+		analysis = AudioAnalyzer.analyze_stream(_custom_mp3_stream, bpm_hint)
+		_mp3_analysis_cache[cache_key] = analysis
+
+	if bool(analysis.get("ok", false)):
+		_chart = BeatmapData.generate_audio_synced_chart(
+			_custom_mp3_path.get_file().get_basename(),
+			_custom_mp3_path.get_file(),
+			analysis,
+			_difficulty
+		)
+		var meta_a: Dictionary = _chart.get("meta", {}) as Dictionary
+		_bpm = float(meta_a.get("bpm", _custom_bpm))
+		if not _user_overrode_bpm:
+			_custom_bpm = _bpm
+		_duration = mp3_len
+		_approach_time = float(meta_a.get("approachTime", 2.15))
+		_emit_track_telemetry("AUDIO-SYNC", NeonTheme.COL_CYAN)
+		hud.set_status("Audio-synced chart ready (detected %d BPM — notes matched to song rhythm & bands)." % int(roundf(_bpm)))
+		return
+
+	# Fallback if audio stream was silent or unreadable
 	_chart = BeatmapData.generate_procedural_chart(
 		_custom_mp3_path.get_file().get_basename(),
 		_custom_mp3_path.get_file(),
@@ -616,7 +648,7 @@ func _rebuild_active_chart() -> void:
 	var meta_p: Dictionary = _chart.get("meta", {}) as Dictionary
 	_bpm = float(meta_p.get("bpm", _custom_bpm))
 	_duration = mp3_len
-	_approach_time = float(meta_p.get("approachTime", 1.7))
+	_approach_time = float(meta_p.get("approachTime", 2.15))
 	_emit_track_telemetry("AUTO-GRID", NeonTheme.COL_AMBER)
 	hud.set_status("Auto-grid chart ready. Adjust BPM or run mp3-to-beatmap for onset charting.")
 

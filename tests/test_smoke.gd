@@ -63,7 +63,7 @@ func _run() -> void:
 		_assert(ph_cnt >= 1, "procedural chart %s missing hold notes" % diff)
 		_assert(p_errs.is_empty(), "procedural chart %s failed validation" % diff)
 
-	# 3. Validate SynthAudio builders
+	# 3. Validate SynthAudio builders + built-in AudioAnalyzer rhythm sync
 	var demo_wav: AudioStreamWAV = SynthAudio.build_demo_track()
 	var demo_len: float = demo_wav.get_length()
 	print("  demo track WAV length: %.2fs" % demo_len)
@@ -72,6 +72,37 @@ func _run() -> void:
 	_assert(SynthAudio.build_sfx_hit().get_length() > 0.05, "hit SFX empty")
 	_assert(SynthAudio.build_sfx_miss().get_length() > 0.05, "miss SFX empty")
 	_assert(SynthAudio.build_sfx_countdown(true).get_length() > 0.05, "countdown SFX empty")
+
+	# Verify Drop 1 downbeat (18.75s) has a locked note on Normal & Hard demo charts
+	for drop_diff in ["normal", "hard"]:
+		var d_chart: Dictionary = BeatmapData.generate_demo_chart(drop_diff)
+		var has_drop1: bool = false
+		for n_item in (d_chart.get("notes", []) as Array):
+			if absf(float((n_item as Dictionary).get("time", -1.0)) - 18.75) <= 0.02:
+				has_drop1 = true
+				break
+		_assert(has_drop1, "demo chart %s should have a note locked on Drop 1 downbeat (18.75s)" % drop_diff)
+
+	# Verify pure-GDScript AudioAnalyzer detects 128 BPM (±3) and generates valid synced charts
+	var analysis: Dictionary = AudioAnalyzer.analyze_stream(demo_wav)
+	var det_bpm: float = float(analysis.get("bpm", 0.0))
+	var det_onsets: Array = analysis.get("onsets", []) as Array
+	print("  audio analyzer: ok=%s bpm=%.1f onsets=%d" % [str(analysis.get("ok", false)), det_bpm, det_onsets.size()])
+	_assert(bool(analysis.get("ok", false)), "AudioAnalyzer should succeed on demo WAV")
+	_assert(absf(det_bpm - 128.0) <= 3.0, "AudioAnalyzer BPM should be ~128.0, got %.1f" % det_bpm)
+	_assert(det_onsets.size() >= 30, "AudioAnalyzer should detect >= 30 onsets, got %d" % det_onsets.size())
+	for sync_diff in ["easy", "normal", "hard"]:
+		var s_chart: Dictionary = BeatmapData.generate_audio_synced_chart("Neon Drive", "demo.wav", analysis, sync_diff)
+		var s_errs: Array[String] = BeatmapData.validate_chart(s_chart)
+		var s_notes: Array = s_chart.get("notes", []) as Array
+		var s_dbl: int = 0
+		for sn in s_notes:
+			if str((sn as Dictionary).get("type", "tap")) == "double":
+				s_dbl += 1
+		print("  audio-synced chart [%s]: %d notes (%d doubles), %d errors" % [sync_diff, s_notes.size(), s_dbl, s_errs.size()])
+		_assert(s_errs.is_empty(), "audio-synced chart %s failed validation" % sync_diff)
+		if sync_diff == "easy":
+			_assert(s_dbl == 0, "audio-synced easy chart should have 0 double notes")
 
 	# 4. Audio bus wiring
 	_assert(AudioServer.get_bus_index("Music") >= 0, "Music bus missing")
@@ -178,8 +209,11 @@ func _run() -> void:
 	_assert(str(early_n["state"]) == "hit", "expected tap note state to be 'hit'")
 	var stats4: Dictionary = main_node.call("get_stats") as Dictionary
 	_assert(int(stats4["score"]) == score_before_early + 200, "expected score +200 for early HIT, got %d" % int(stats4["score"]))
+	main_node.call("release_lane", early_lane)
 
 	# Verify Double Note (prime 1st lane, then shoot 2nd lane within sync window -> DOUBLE!)
+	for rel_l in [1, 2, 3, 4]:
+		main_node.call("release_lane", rel_l)
 	var dbl_a: Dictionary = {}
 	var dbl_b: Dictionary = {}
 	for cand_item in rt_notes:
@@ -236,6 +270,7 @@ func _run() -> void:
 	print("  hold note verified: full clear + early-release break")
 
 	# Verify assist mods (Relax empty shot, No-Fail prevents Game Over, 0.75x Speed)
+	main_node.set("_song_time", 44.5)
 	main_node.call("set_relax_empty", true)
 	var relax_j: String = str(main_node.call("fire_lane", 1))
 	_assert(relax_j == "EMPTY", "Relax mode should forgive empty shot as EMPTY, got " + relax_j)
