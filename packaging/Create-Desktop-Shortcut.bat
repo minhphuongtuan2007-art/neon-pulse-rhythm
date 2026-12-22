@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Neon Pulse 4x4 - Create Desktop Shortcut
+title Pulse Break 4*4 - Create Desktop Shortcut
 
 set "APP_DIR=%~dp0"
 if "%APP_DIR:~-1%"=="\" set "APP_DIR=%APP_DIR:~0,-1%"
@@ -19,13 +19,13 @@ if not exist "%EXE_PATH%" (
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference = 'Stop'; " ^
   "$desk = [Environment]::GetFolderPath('Desktop'); " ^
-  "$lnk = Join-Path $desk 'Neon Pulse 4x4.lnk'; " ^
+  "$lnk = Join-Path $desk 'Pulse Break 4x4.lnk'; " ^
   "$ws = New-Object -ComObject WScript.Shell; " ^
   "$s = $ws.CreateShortcut($lnk); " ^
   "$s.TargetPath = '%EXE_PATH%'; " ^
   "$s.WorkingDirectory = '%APP_DIR%'; " ^
   "if (Test-Path '%ICON_PATH%') { $s.IconLocation = '%ICON_PATH%' } else { $s.IconLocation = '%EXE_PATH%,0' }; " ^
-  "$s.Description = 'Neon Pulse 4x4 Rhythm Game'; " ^
+  "$s.Description = 'Pulse Break 4*4 Rhythm Game'; " ^
   "$s.Save(); " ^
   "Write-Host ('[OK] Desktop shortcut created: ' + $lnk)"
 

@@ -423,8 +423,8 @@ func _build_main_menu(parent: Control) -> void:
 	_main_emblem.custom_minimum_size = Vector2(260.0, 260.0)
 	_main_emblem.accent_color = COL_PINK
 	_main_emblem.secondary_color = COL_CYAN
-	_main_emblem.title_text = "NEON\nPULSE"
-	_main_emblem.sub_text = "4×4  ·  CLICK TO PLAY"
+	_main_emblem.title_text = "PULSE\nBREAK"
+	_main_emblem.sub_text = "4  ·  CLICK TO PLAY"
 	_main_emblem.pressed.connect(func() -> void:
 		show_song_select()
 		song_select_requested.emit()
@@ -1209,7 +1209,7 @@ func _build_settings_drawer(parent: Control) -> void:
 	_desktop_shortcut_btn.custom_minimum_size = Vector2(0.0, 32.0)
 	NeonTheme.style_accent_button(_desktop_shortcut_btn, COL_CYAN, false, 8)
 	_desktop_shortcut_btn.pressed.connect(func() -> void: desktop_shortcut_requested.emit())
-	_desktop_shortcut_btn.visible = OS.has_feature("windows")
+	_desktop_shortcut_btn.visible = OS.has_feature("windows") and not OS.get_executable_path().replace("\\", "/").to_lower().contains("/windowsapps/")
 	body_v.add_child(_desktop_shortcut_btn)
 
 	body_v.add_child(HSeparator.new())

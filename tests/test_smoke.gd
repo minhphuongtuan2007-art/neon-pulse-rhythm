@@ -501,11 +501,13 @@ func _run() -> void:
 	DirAccess.remove_absolute(tmp_src_abs)
 	print("  persistent song library verified: import, scan, saved flag & remove")
 
-	# Verify boot splash disabled & desktop shortcut safely no-ops in headless mode
+	# Verify boot splash disabled, safe user_data_dir & desktop shortcut headless guard
 	_assert(not bool(ProjectSettings.get_setting("application/boot_splash/show_image", true)), "Godot boot splash image should be disabled")
+	_assert(not OS.get_user_data_dir().contains("*"), "user:// data dir must never contain illegal '*' character")
+	_assert(OS.get_user_data_dir().ends_with("Neon Pulse 4x4"), "custom user dir should preserve existing saved data folder, got: " + OS.get_user_data_dir())
 	_assert(main_node.has_method("create_desktop_shortcut"), "GameController should expose create_desktop_shortcut()")
 	_assert(not bool(main_node.call("create_desktop_shortcut")), "create_desktop_shortcut() must safely no-op in headless mode")
-	print("  boot splash disabled & desktop shortcut headless guard verified")
+	print("  boot splash disabled, safe user_data_dir & desktop shortcut headless guard verified")
 
 	main_node.call("set_game_mode", "shooter")
 	main_node.call("reset_keybinds")

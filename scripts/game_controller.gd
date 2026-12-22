@@ -204,7 +204,7 @@ func _ready() -> void:
 	_refresh_leaderboard_and_ranks()
 	_center_camera()
 	_sync_arena_idle()
-	if OS.has_feature("windows") and not OS.has_feature("editor") and DisplayServer.get_name() != "headless" and not _desktop_shortcut_created:
+	if OS.has_feature("windows") and not OS.has_feature("editor") and not is_store_packaged() and DisplayServer.get_name() != "headless" and not _desktop_shortcut_created:
 		call_deferred("_auto_create_desktop_shortcut")
 	print("NEON_PULSE_READY")
 
@@ -264,6 +264,10 @@ func set_reduced_motion(enabled: bool) -> void:
 	_save_settings()
 
 
+static func is_store_packaged() -> bool:
+	return OS.get_executable_path().replace("\\", "/").to_lower().contains("/windowsapps/")
+
+
 func _auto_create_desktop_shortcut() -> void:
 	create_desktop_shortcut()
 
@@ -275,7 +279,7 @@ func _on_desktop_shortcut_requested() -> void:
 
 
 func create_desktop_shortcut() -> bool:
-	if not OS.has_feature("windows") or DisplayServer.get_name() == "headless":
+	if not OS.has_feature("windows") or is_store_packaged() or DisplayServer.get_name() == "headless":
 		return false
 	var exe_norm: String = ""
 	if not OS.has_feature("editor"):
@@ -298,13 +302,13 @@ func create_desktop_shortcut() -> bool:
 	var ps_script: String = (
 		"$ErrorActionPreference = 'Stop'; "
 		+ "$desk = [Environment]::GetFolderPath('Desktop'); "
-		+ "$lnk = Join-Path $desk 'Neon Pulse 4x4.lnk'; "
+		+ "$lnk = Join-Path $desk 'Pulse Break 4x4.lnk'; "
 		+ "$ws = New-Object -ComObject WScript.Shell; "
 		+ "$s = $ws.CreateShortcut($lnk); "
 		+ "$s.TargetPath = '%s'; " % esc_exe
 		+ "$s.WorkingDirectory = '%s'; " % esc_dir
 		+ "$s.IconLocation = '%s'; " % esc_icon
-		+ "$s.Description = 'Neon Pulse 4x4 Rhythm Game'; "
+		+ "$s.Description = 'Pulse Break 4 Rhythm Game'; "
 		+ "$s.Save()"
 	)
 	var b64: String = Marshalls.raw_to_base64(ps_script.to_utf16_buffer())
