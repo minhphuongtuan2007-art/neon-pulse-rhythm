@@ -6,6 +6,7 @@ signal song_select_requested()
 signal main_menu_returned()
 signal load_mp3_requested()
 signal track_selected(track_id: String)
+signal track_delete_requested(track_id: String)
 signal mode_changed(mode: String)
 signal difficulty_changed(difficulty: String)
 signal bpm_changed(bpm: float)
@@ -799,6 +800,15 @@ func _rebuild_carousel() -> void:
 		h_row.add_child(hdr_btn)
 		if best_rank != "":
 			h_row.add_child(_make_badge_lbl(best_rank, COL_AMBER if best_rank == "SS" or best_rank == "S" else COL_CYAN))
+		if bool(entry.get("saved", false)):
+			var del_btn: Button = Button.new()
+			del_btn.text = "✕"
+			del_btn.tooltip_text = "Remove saved song"
+			del_btn.custom_minimum_size = Vector2(34.0, 34.0)
+			NeonTheme.style_accent_button(del_btn, COL_CRIMSON, false, 6)
+			var del_tid: String = tid
+			del_btn.pressed.connect(func() -> void: track_delete_requested.emit(del_tid))
+			h_row.add_child(del_btn)
 
 		if is_active:
 			_ss_title_lbl.text = title.to_upper()

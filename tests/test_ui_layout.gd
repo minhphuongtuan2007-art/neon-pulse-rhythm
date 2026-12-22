@@ -99,7 +99,11 @@ func _run() -> void:
 			_failed += 1
 			push_error("FOCUS NOT RESTORED on MainMenu @ %s" % sz)
 
-		# 2. Screen 2 — Song Select Carousel (Shooter & Dual Shield)
+		# 2. Screen 2 — Song Select Carousel (Shooter & Dual Shield, with a saved track delete button)
+		hud.set_track_list([
+			{"id": "demo", "label": "Neon Drive (Built-in Demo)", "path": "", "saved": false, "best_rank": "S"},
+			{"id": "saved_1", "label": "My Saved Song (my_saved_song.mp3)", "path": "user://songs/my_saved_song.mp3", "saved": true, "best_rank": "A"},
+		], "demo")
 		hud.show_song_select()
 		hud.set_selected_mode("shooter")
 		await process_frame

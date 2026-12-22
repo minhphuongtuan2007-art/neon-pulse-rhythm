@@ -20,6 +20,7 @@ const DOUBLE_SYNC_WINDOW: float = 0.320
 const EMPTY_SHOT_GRACE: float = 0.100
 const SHIELD_LATE_GRACE: float = 0.130
 const SETTINGS_PATH: String = "user://settings.cfg"
+const USER_SONGS_DIR: String = "user://songs"
 
 const DEFAULT_KEYBINDS: Dictionary = {
 	"aim_up": KEY_W,
@@ -68,6 +69,7 @@ var _custom_mp3_stream: AudioStreamMP3 = null
 var _custom_bpm: float = 128.0
 var _user_overrode_bpm: bool = false
 var _mp3_analysis_cache: Dictionary = {}
+var _saved_track_bpms: Dictionary = {}
 var _demo_stream: AudioStreamWAV = null
 var _chart: Dictionary = {}
 var _runtime_notes: Array = []
@@ -152,6 +154,7 @@ func _ready() -> void:
 	hud.main_menu_returned.connect(stop_song_preview)
 	hud.load_mp3_requested.connect(func() -> void: file_dialog.popup_centered_ratio(0.65))
 	hud.track_selected.connect(_on_track_selected)
+	hud.track_delete_requested.connect(remove_saved_track)
 	hud.mode_changed.connect(set_game_mode)
 	hud.difficulty_changed.connect(_on_difficulty_changed)
 	hud.bpm_changed.connect(_on_bpm_changed)
@@ -214,6 +217,9 @@ func _load_settings() -> void:
 			var action: String = str(k)
 			var default_code: int = int(DEFAULT_KEYBINDS[k])
 			_keybinds[action] = int(cfg.get_value("keybinds", action, default_code))
+		if cfg.has_section("track_bpm"):
+			for bk in cfg.get_section_keys("track_bpm"):
+				_saved_track_bpms[str(bk)] = clampf(float(cfg.get_value("track_bpm", bk, 128.0)), 60.0, 220.0)
 
 
 func _save_settings() -> void:
@@ -229,6 +235,8 @@ func _save_settings() -> void:
 	for k in _keybinds.keys():
 		var action: String = str(k)
 		cfg.set_value("keybinds", action, int(_keybinds[k]))
+	for bk in _saved_track_bpms.keys():
+		cfg.set_value("track_bpm", str(bk), float(_saved_track_bpms[bk]))
 	cfg.save(SETTINGS_PATH)
 
 
@@ -360,13 +368,16 @@ func _step_offset(delta_sec: float) -> void:
 
 func _scan_song_library() -> void:
 	_library_tracks.clear()
-	_library_tracks.append({"id": "demo", "label": "Neon Drive (Built-in Demo)", "path": ""})
+	_library_tracks.append({"id": "demo", "label": "Neon Drive (Built-in Demo)", "path": "", "saved": false})
+	var user_songs_abs: String = ProjectSettings.globalize_path(USER_SONGS_DIR)
+	DirAccess.make_dir_recursive_absolute(user_songs_abs)
 	var seen_paths: Dictionary = {}
-	var scan_dirs: Array[String] = ["res://songs"]
+	var scan_dirs: Array[String] = ["res://songs", USER_SONGS_DIR]
 	if not OS.has_feature("editor"):
 		var ext_songs_dir: String = OS.get_executable_path().get_base_dir().path_join("songs")
 		scan_dirs.append(ext_songs_dir)
 	for songs_dir in scan_dirs:
+		var is_saved_dir: bool = (songs_dir == USER_SONGS_DIR)
 		var dir: DirAccess = DirAccess.open(songs_dir)
 		if dir == null:
 			continue
@@ -375,7 +386,7 @@ func _scan_song_library() -> void:
 		while fname != "":
 			if not dir.current_is_dir() and fname.to_lower().ends_with(".mp3"):
 				var full_path: String = songs_dir.path_join(fname)
-				var abs_path: String = ProjectSettings.globalize_path(full_path) if songs_dir.begins_with("res://") else full_path
+				var abs_path: String = ProjectSettings.globalize_path(full_path) if (songs_dir.begins_with("res://") or songs_dir.begins_with("user://")) else full_path
 				var norm_key: String = abs_path.simplify_path().replace("\\", "/").to_lower()
 				if not seen_paths.has(norm_key):
 					seen_paths[norm_key] = true
@@ -384,11 +395,82 @@ func _scan_song_library() -> void:
 						"id": abs_path,
 						"label": "%s (%s)" % [display_title, fname],
 						"path": abs_path,
+						"saved": is_saved_dir,
 					})
 			fname = dir.get_next()
 		dir.list_dir_end()
 	if hud != null:
 		hud.set_track_list(_library_tracks, _selected_track_id)
+
+
+func import_mp3_to_library(src_path: String) -> String:
+	var user_songs_abs: String = ProjectSettings.globalize_path(USER_SONGS_DIR)
+	DirAccess.make_dir_recursive_absolute(user_songs_abs)
+	var fname: String = src_path.get_file()
+	if fname.is_empty():
+		return ""
+	var dst_path: String = user_songs_abs.path_join(fname)
+	var norm_src: String = src_path.simplify_path().replace("\\", "/").to_lower()
+	var norm_dst: String = dst_path.simplify_path().replace("\\", "/").to_lower()
+	if norm_src != norm_dst:
+		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(src_path)
+		if bytes.is_empty():
+			return ""
+		var wf: FileAccess = FileAccess.open(dst_path, FileAccess.WRITE)
+		if wf == null:
+			return ""
+		wf.store_buffer(bytes)
+		wf.close()
+		# Also copy any sibling .beatmap.json charts if present next to the imported MP3
+		var src_base: String = src_path.get_basename()
+		var dst_base: String = dst_path.get_basename()
+		for suffix in [".beatmap.json", "_easy.beatmap.json", "_normal.beatmap.json", "_hard.beatmap.json"]:
+			var s_chart: String = src_base + suffix
+			if FileAccess.file_exists(s_chart):
+				var c_bytes: PackedByteArray = FileAccess.get_file_as_bytes(s_chart)
+				if not c_bytes.is_empty():
+					var cf: FileAccess = FileAccess.open(dst_base + suffix, FileAccess.WRITE)
+					if cf != null:
+						cf.store_buffer(c_bytes)
+						cf.close()
+	return dst_path
+
+
+func remove_saved_track(track_id: String) -> bool:
+	var user_songs_abs: String = ProjectSettings.globalize_path(USER_SONGS_DIR).simplify_path().replace("\\", "/").to_lower()
+	var norm_target: String = track_id.simplify_path().replace("\\", "/").to_lower()
+	if not norm_target.begins_with(user_songs_abs + "/"):
+		return false
+	if not FileAccess.file_exists(track_id):
+		return false
+	var was_selected: bool = (_selected_track_id.simplify_path().replace("\\", "/").to_lower() == norm_target)
+	if was_selected:
+		stop_song_preview()
+	var base_path: String = track_id.get_basename()
+	var fname_key: String = track_id.get_file().to_lower()
+	var removed_name: String = track_id.get_file()
+	DirAccess.remove_absolute(track_id)
+	for suffix in [".beatmap.json", "_easy.beatmap.json", "_normal.beatmap.json", "_hard.beatmap.json"]:
+		var chart_path: String = base_path + suffix
+		if FileAccess.file_exists(chart_path):
+			DirAccess.remove_absolute(chart_path)
+	for ck in _mp3_analysis_cache.keys():
+		if str(ck).simplify_path().replace("\\", "/").to_lower().begins_with(norm_target):
+			_mp3_analysis_cache.erase(ck)
+	if _saved_track_bpms.has(fname_key):
+		_saved_track_bpms.erase(fname_key)
+		_save_settings()
+	if was_selected:
+		_selected_track_id = "demo"
+		_custom_mp3_path = ""
+		_custom_mp3_stream = null
+		_user_overrode_bpm = false
+	_scan_song_library()
+	_rebuild_active_chart()
+	_refresh_leaderboard_and_ranks()
+	if hud != null:
+		hud.set_status("Removed saved song: " + removed_name)
+	return true
 
 
 func _on_song_select_opened() -> void:
@@ -467,7 +549,12 @@ func _on_track_selected(track_id: String) -> void:
 		return
 	_custom_mp3_path = track_id
 	_custom_mp3_stream = stream
-	_user_overrode_bpm = false
+	var bpm_key: String = track_id.get_file().to_lower()
+	if _saved_track_bpms.has(bpm_key):
+		_custom_bpm = float(_saved_track_bpms[bpm_key])
+		_user_overrode_bpm = true
+	else:
+		_user_overrode_bpm = false
 	_rebuild_active_chart()
 	_refresh_leaderboard_and_ranks()
 	start_song_preview()
@@ -628,15 +715,21 @@ func _on_bpm_changed(bpm: float) -> void:
 	_custom_bpm = clampf(bpm, 60.0, 220.0)
 	_user_overrode_bpm = true
 	if _custom_mp3_stream != null:
+		var bpm_key: String = _custom_mp3_path.get_file().to_lower()
+		if not bpm_key.is_empty():
+			_saved_track_bpms[bpm_key] = _custom_bpm
+			_save_settings()
 		_rebuild_active_chart()
 
 
 func _on_files_dropped(files: PackedStringArray) -> void:
+	var imported_any: bool = false
 	for fpath in files:
 		if fpath.to_lower().ends_with(".mp3"):
 			_on_mp3_selected(fpath)
-			return
-	hud.set_status("Please drop an .mp3 audio file.", true)
+			imported_any = true
+	if not imported_any:
+		hud.set_status("Please drop an .mp3 audio file.", true)
 
 
 func _on_mp3_selected(path: String) -> void:
@@ -644,19 +737,24 @@ func _on_mp3_selected(path: String) -> void:
 	if stream == null:
 		hud.set_status("Failed to load MP3: " + path.get_file(), true)
 		return
-	_custom_mp3_path = path
+	var saved_path: String = import_mp3_to_library(path)
+	var final_path: String = saved_path if not saved_path.is_empty() else path
+	_custom_mp3_path = final_path
 	_custom_mp3_stream = stream
-	_user_overrode_bpm = false
-	_selected_track_id = path
-	var found: bool = false
-	for item in _library_tracks:
-		if str((item as Dictionary).get("id", "")) == path:
-			found = true
-			break
-	if not found:
-		_library_tracks.append({"id": path, "label": path.get_file(), "path": path})
-	hud.set_track_list(_library_tracks, _selected_track_id)
+	_selected_track_id = final_path
+	var bpm_key: String = final_path.get_file().to_lower()
+	if _saved_track_bpms.has(bpm_key):
+		_custom_bpm = float(_saved_track_bpms[bpm_key])
+		_user_overrode_bpm = true
+	else:
+		_user_overrode_bpm = false
+	_scan_song_library()
+	if hud != null and hud.is_main_menu_open():
+		hud.show_song_select()
 	_rebuild_active_chart()
+	_refresh_leaderboard_and_ranks()
+	if hud != null and not saved_path.is_empty():
+		hud.set_status("Saved to library: %s (persists after restart!)" % final_path.get_file())
 	if _state == GameState.TITLE:
 		start_song_preview()
 

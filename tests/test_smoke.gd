@@ -441,6 +441,27 @@ func _run() -> void:
 	_assert(not bool(main_node.call("is_previewing")) and is_equal_approx(mp.volume_db, 0.0), "stop_song_preview should reset state and restore 0 dB")
 	print("  song preview verified: Drop 1 start (18.75s) & clean stop")
 
+	# Verify persistent user://songs library import & safe removal
+	var tmp_src_user: String = "user://_tmp_import_test.mp3"
+	var tmp_src_abs: String = ProjectSettings.globalize_path(tmp_src_user)
+	var tf: FileAccess = FileAccess.open(tmp_src_user, FileAccess.WRITE)
+	tf.store_buffer(PackedByteArray([0xFF, 0xFB, 0x90, 0x00, 0x01, 0x02, 0x03, 0x04]))
+	tf.close()
+	var saved_mp3_path: String = str(main_node.call("import_mp3_to_library", tmp_src_abs))
+	_assert(not saved_mp3_path.is_empty() and FileAccess.file_exists(saved_mp3_path), "import_mp3_to_library should save file into user://songs/")
+	main_node.call("_scan_song_library")
+	var lib_after: Array = main_node.call("get_library_tracks") as Array
+	var found_saved: bool = false
+	for li in lib_after:
+		var ld: Dictionary = li as Dictionary
+		if str(ld.get("path", "")).get_file() == "_tmp_import_test.mp3" and bool(ld.get("saved", false)):
+			found_saved = true
+	_assert(found_saved, "imported song should appear in library with saved=true")
+	var removed_ok: bool = bool(main_node.call("remove_saved_track", saved_mp3_path))
+	_assert(removed_ok and not FileAccess.file_exists(saved_mp3_path), "remove_saved_track should delete saved MP3 from user://songs/")
+	DirAccess.remove_absolute(tmp_src_abs)
+	print("  persistent song library verified: import, scan, saved flag & remove")
+
 	main_node.call("set_game_mode", "shooter")
 	main_node.call("reset_keybinds")
 	main_node.queue_free()
