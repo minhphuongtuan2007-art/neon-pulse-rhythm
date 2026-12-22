@@ -13,7 +13,18 @@ func _init(custom_path: String = SCORES_PATH) -> void:
 	load_all()
 
 
+static func normalize_track_id(track_id: String) -> String:
+	var cleaned: String = track_id.replace("\\", "/")
+	if cleaned.contains("/"):
+		return cleaned.get_file().to_lower()
+	return cleaned.to_lower()
+
+
 static func make_key(track_id: String, mode: String, difficulty: String) -> String:
+	return "%s|%s|%s" % [normalize_track_id(track_id), mode.to_lower(), difficulty.to_lower()]
+
+
+static func _make_legacy_key(track_id: String, mode: String, difficulty: String) -> String:
 	return "%s|%s|%s" % [track_id.to_lower(), mode.to_lower(), difficulty.to_lower()]
 
 
@@ -42,9 +53,12 @@ func save_all() -> Error:
 
 func get_scores(track_id: String, mode: String, difficulty: String) -> Array:
 	var key: String = make_key(track_id, mode, difficulty)
-	if not _data.has(key) or not (_data[key] is Array):
-		return []
-	return (_data[key] as Array).duplicate(true)
+	if _data.has(key) and (_data[key] is Array):
+		return (_data[key] as Array).duplicate(true)
+	var legacy_key: String = _make_legacy_key(track_id, mode, difficulty)
+	if legacy_key != key and _data.has(legacy_key) and (_data[legacy_key] is Array):
+		return (_data[legacy_key] as Array).duplicate(true)
+	return []
 
 
 func get_best_rank(track_id: String, mode: String, difficulty: String) -> String:

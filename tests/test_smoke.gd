@@ -387,8 +387,32 @@ func _run() -> void:
 	var top_list: Array = tmp_scores.get_scores("demo", "shooter", "normal")
 	_assert(top_list.size() == 3 and int((top_list[0] as Dictionary)["score"]) == 25000, "ScoreStore should sort descending")
 	_assert(tmp_scores.get_best_rank("demo", "shooter", "normal") == "S", "ScoreStore best rank should be S")
+	# Verify normalized filename keys match across different Windows paths & persist after reload
+	_assert(ScoreStore.make_key("C:\\Music\\track.mp3", "shooter", "easy") == ScoreStore.make_key("C:/Users/AppData/songs/track.mp3", "shooter", "easy"), "ScoreStore should normalize full MP3 paths by filename")
+	tmp_scores.record_score("C:\\Music\\track.mp3", "shooter", "easy", 42000, 99.0, 50, "S")
+	var reloaded_scores: ScoreStore = ScoreStore.new("user://test_scores_smoke.json")
+	var mp3_list: Array = reloaded_scores.get_scores("C:/Users/Other/songs/track.mp3", "shooter", "easy")
+	_assert(mp3_list.size() == 1 and int((mp3_list[0] as Dictionary)["score"]) == 42000, "reloaded ScoreStore should retrieve saved MP3 record across path changes")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_scores_smoke.json"))
-	print("  score store verified: top-5 sort & NEW RECORD detection")
+	print("  score store verified: top-5 sort, path normalization & reload persistence")
+
+	# Verify Retry is restricted strictly to PAUSED screen & _finish_run saves to store
+	var orig_store: ScoreStore = main_node.get("_score_store") as ScoreStore
+	var tmp_run_store: ScoreStore = ScoreStore.new("user://test_scores_run.json")
+	main_node.set("_score_store", tmp_run_store)
+	main_node.set("_state", 2) # PLAYING
+	main_node.set("_score", 12345)
+	main_node.call("_on_pause_retry_requested")
+	_assert(int(main_node.call("get_game_state")) == 2 and int((main_node.call("get_stats") as Dictionary)["score"]) == 12345, "retry must be ignored outside PAUSED")
+	main_node.call("_finish_run", false)
+	_assert(int(main_node.call("get_game_state")) == 4, "expected RESULTS (4) after _finish_run")
+	_assert(tmp_run_store.get_scores("demo", main_node.call("get_game_mode"), str(main_node.get("_difficulty"))).size() == 1, "_finish_run should save local record")
+	main_node.set("_state", 3) # PAUSED
+	main_node.call("_on_pause_retry_requested")
+	_assert(int(main_node.call("get_game_state")) == 1, "retry should work from PAUSED state")
+	main_node.set("_score_store", orig_store)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_scores_run.json"))
+	print("  pause-only retry & end-of-run record save verified")
 
 	# Verify Streak Fire VFX tiers, particle emission & reset
 	var a_vfx: ArenaRenderer = main_node.get("arena") as ArenaRenderer

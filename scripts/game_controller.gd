@@ -168,7 +168,7 @@ func _ready() -> void:
 	hud.speed_scale_changed.connect(set_speed_scale)
 	hud.offset_step_requested.connect(_step_offset)
 	hud.resume_requested.connect(_toggle_pause)
-	hud.restart_requested.connect(start_game)
+	hud.restart_requested.connect(_on_pause_retry_requested)
 	hud.title_requested.connect(_return_to_song_select)
 	hud.quit_requested.connect(func() -> void: get_tree().quit())
 	hud.keybind_changed.connect(set_keybind)
@@ -709,6 +709,7 @@ func _apply_keybinds_to_ui() -> void:
 func _on_difficulty_changed(diff: String) -> void:
 	_difficulty = diff.to_lower()
 	_rebuild_active_chart()
+	_refresh_leaderboard_and_ranks()
 
 
 func _on_bpm_changed(bpm: float) -> void:
@@ -967,6 +968,11 @@ func _notification(what: int) -> void:
 		_toggle_pause()
 
 
+func _on_pause_retry_requested() -> void:
+	if _state == GameState.PAUSED:
+		start_game()
+
+
 func _toggle_pause() -> void:
 	if _state == GameState.PLAYING:
 		_paused_song_time = _song_time
@@ -1155,7 +1161,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_pause()
 		return
 
-	if action == "restart" and (_state == GameState.PLAYING or _state == GameState.PAUSED or _state == GameState.RESULTS):
+	if action == "restart" and _state == GameState.PAUSED:
 		start_game()
 		return
 
@@ -1632,8 +1638,10 @@ func _finish_run(is_game_over: bool) -> void:
 	var acc: float = _compute_accuracy()
 	var rk: String = _compute_rank(acc)
 	var is_new_record: bool = false
-	if not is_game_over and _score_store != null:
-		is_new_record = _score_store.record_score(_selected_track_id, _game_mode, _difficulty, _score, acc, _max_combo, rk)
+	if _score_store != null and (_score > 0 or not is_game_over):
+		var save_rank: String = "F" if is_game_over else rk
+		is_new_record = _score_store.record_score(_selected_track_id, _game_mode, _difficulty, _score, acc, _max_combo, save_rank)
+		_refresh_leaderboard_and_ranks()
 	hud.show_results(is_game_over, rk, _score, _max_combo, acc, _perfect, _great, _good, _miss, _difficulty, is_new_record)
 	arena.active_telegraphs = []
 

@@ -5,7 +5,7 @@ A neon futuristic rhythm game built in **Godot 4.8** featuring two distinct game
 Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synthwave track (no external audio required).
 
 ## Download Playable Build (Windows x64)
-- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (v1.6.0, self-contained Godot 4.8 release build, no installation required)
+- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (v1.7.0, self-contained Godot 4.8 release build, no installation required)
 - **How to run:**
   1. Extract `NeonPulse4x4-Windows-x64.zip`.
   2. Run `NeonPulse4x4/NeonPulse4x4.exe`.
@@ -33,6 +33,7 @@ Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synth
 ## UI & Features
 - **osu!-inspired 5-screen UI suite:** Main Menu with beat-pulsing emblem, Song Select Carousel with top-5 local leaderboards & expandable difficulty cards, Gameplay HUD with radial progress ring & live key overlay, Pause menu, and Ranking Results screen.
 - **Slide-out Settings Drawer:** Rebindable keys (with built-in presets such as `arrows_zxcv` and `wasd_jkl`), Music/SFX volume sliders, audio offset tuning, Reduced Motion toggle, and **Assist & Difficulty** controls.
+- **Pause-Only Retry & Reliable Local Records (v1.7.0):** Retry (button and `R` hotkey) is restricted strictly to the **Pause** screen so you cannot accidentally restart mid-song or from Results. Local records (`user://scores.json`) now normalize MP3 track keys by filename, save every run with score > 0 (including failed runs with rank `F`), refresh immediately on difficulty change, and show a `★ NEW RECORD!` or `✓ RECORD SAVED` badge on Results.
 - **Persistent Saved Song Library (v1.6.0):** Every `.mp3` you load or drag-and-drop (plus any sibling `.beatmap.json` files) is automatically copied into `user://songs/` so it **stays in Song Select across restarts**, remembers your custom BPM override, and can be deleted cleanly anytime with the `✕` button.
 - **Instant Song Preview (v1.5.0):** Clicking a track in Song Select (or loading/dropping a custom `.mp3`) immediately plays a looping chorus/drop preview with smooth fade-in/out and live beat-synced menu pulsing.
 - **HDR Bright Notes & Clean Core (v1.4.0):** Boosted neon HDR note glow across Shooter (tap/double/hold) and Dual Shield bars, kept the center shoot block clear of flames (streak fire stays on screen edges, bottom glow, embers, and HUD badges), added a dedicated **Note Vol** slider in Settings, and added focus-out auto-pause with a **3–2–1 countdown** on Continue/Resume.

@@ -150,7 +150,7 @@ var _res_combo_val: Label
 var _res_fc_badge: Label
 var _res_acc_val: Label
 var _res_emblem: OsuWidgets.RankEmblem
-var _res_retry_btn: Button
+var _res_back_btn: Button
 
 
 func _ready() -> void:
@@ -1575,23 +1575,20 @@ func _build_results_panel(parent: Control) -> void:
 
 	var abh: HBoxContainer = HBoxContainer.new()
 	action_bar.add_child(abh)
-	var sel_btn: Button = Button.new()
-	sel_btn.text = "←  SONG SELECT"
-	sel_btn.custom_minimum_size = Vector2(200.0, 42.0)
-	NeonTheme.style_accent_button(sel_btn, COL_CYAN, false, 10)
-	sel_btn.pressed.connect(func() -> void: title_requested.emit())
-	abh.add_child(sel_btn)
-	var sp: Control = Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	abh.add_child(sp)
-	_res_retry_btn = Button.new()
-	_res_retry_btn.text = "↻  RETRY"
-	_res_retry_btn.custom_minimum_size = Vector2(200.0, 42.0)
-	NeonTheme.style_accent_button(_res_retry_btn, COL_PINK, true, 10)
-	_res_retry_btn.pressed.connect(func() -> void: restart_requested.emit())
-	abh.add_child(_res_retry_btn)
+	var sp_l: Control = Control.new()
+	sp_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	abh.add_child(sp_l)
+	_res_back_btn = Button.new()
+	_res_back_btn.text = "←  SONG SELECT"
+	_res_back_btn.custom_minimum_size = Vector2(240.0, 42.0)
+	NeonTheme.style_accent_button(_res_back_btn, COL_CYAN, true, 10)
+	_res_back_btn.pressed.connect(func() -> void: title_requested.emit())
+	abh.add_child(_res_back_btn)
+	var sp_r: Control = Control.new()
+	sp_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	abh.add_child(sp_r)
 
-	_screen_default_focus[_results_panel] = _res_retry_btn
+	_screen_default_focus[_results_panel] = _res_back_btn
 
 
 # ------------------------------------------------------------------
@@ -2066,7 +2063,16 @@ func show_results(
 	_res_outcome_badge.add_theme_stylebox_override("normal", NeonTheme.make_badge_style(COL_CRIMSON if is_game_over else COL_EMERALD, 0.25))
 	_res_mode_badge.text = "%s · %s" % [("DUAL SHIELD" if _current_mode == "dual_shield" else "4×4 SHOOTER"), difficulty.to_upper()]
 	_res_score_val.text = _format_score(score)
-	_res_new_record_badge.visible = is_new_record and not is_game_over
+	if is_new_record:
+		_res_new_record_badge.text = "★ NEW RECORD!"
+		_res_new_record_badge.add_theme_stylebox_override("normal", NeonTheme.make_badge_style(COL_AMBER, 0.30))
+		_res_new_record_badge.visible = true
+	elif score > 0 or not is_game_over:
+		_res_new_record_badge.text = "✓ RECORD SAVED"
+		_res_new_record_badge.add_theme_stylebox_override("normal", NeonTheme.make_badge_style(COL_EMERALD, 0.28))
+		_res_new_record_badge.visible = true
+	else:
+		_res_new_record_badge.visible = false
 	_res_combo_val.text = "%dx" % max_combo
 	_res_fc_badge.visible = (miss == 0 and not is_game_over)
 	_res_acc_val.text = "%.2f%%" % accuracy
@@ -2079,5 +2085,5 @@ func show_results(
 	var sub: String = "FAILED" if is_game_over else ("FULL COMBO" if miss == 0 else "STAGE CLEAR")
 	_res_emblem.set_rank(effective_rank, sub)
 
-	replace_screen(_results_panel, _res_retry_btn)
+	replace_screen(_results_panel, _res_back_btn)
 	_countdown_label.visible = false
