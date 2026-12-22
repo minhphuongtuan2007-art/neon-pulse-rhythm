@@ -318,7 +318,12 @@ func _refresh_leaderboard_and_ranks() -> void:
 	for item in _library_tracks:
 		var td: Dictionary = item as Dictionary
 		var tid: String = str(td.get("id", "demo"))
-		td["best_rank"] = _score_store.get_best_rank(tid, _game_mode, _difficulty)
+		td["best_rank"] = _score_store.get_best_rank_any_difficulty(tid, _game_mode)
+		td["diff_ranks"] = {
+			"easy": _score_store.get_best_rank(tid, _game_mode, "easy"),
+			"normal": _score_store.get_best_rank(tid, _game_mode, "normal"),
+			"hard": _score_store.get_best_rank(tid, _game_mode, "hard"),
+		}
 	hud.set_track_list(_library_tracks, _selected_track_id)
 	hud.set_leaderboard_entries(_score_store.get_scores(_selected_track_id, _game_mode, _difficulty))
 

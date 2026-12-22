@@ -396,7 +396,20 @@ func _run() -> void:
 	var mp3_list: Array = reloaded_scores.get_scores("C:/Users/Other/songs/track.mp3", "shooter", "easy")
 	_assert(mp3_list.size() == 1 and int((mp3_list[0] as Dictionary)["score"]) == 42000, "reloaded ScoreStore should retrieve saved MP3 record across path changes")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_scores_smoke.json"))
-	print("  score store verified: top-5 sort, path normalization & reload persistence")
+	# Verify legacy full-path score key migration & merging
+	var mig_path: String = "user://test_scores_migrate.json"
+	var mf: FileAccess = FileAccess.open(mig_path, FileAccess.WRITE)
+	mf.store_string(JSON.stringify({
+		"d:\\bạc phận.mp3|shooter|normal": [{"score": 184300, "accuracy": 78.76, "max_combo": 92, "rank": "B", "timestamp": 100}],
+		"c:/users/loq/songs/bạc phận.mp3|shooter|normal": [{"score": 210000, "accuracy": 88.5, "max_combo": 110, "rank": "A", "timestamp": 200}],
+	}))
+	mf.close()
+	var mig_store: ScoreStore = ScoreStore.new(mig_path)
+	var mig_arr: Array = mig_store.get_scores("Bạc Phận.mp3", "shooter", "normal")
+	_assert(mig_arr.size() == 2 and int((mig_arr[0] as Dictionary)["score"]) == 210000, "legacy full-path keys should merge & sort descending")
+	_assert(mig_store.get_best_rank_any_difficulty("Bạc Phận.mp3", "shooter") == "A", "best rank across any difficulty should return A")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(mig_path))
+	print("  score store verified: top-5 sort, legacy migration & reload persistence")
 
 	# Verify Retry is restricted strictly to PAUSED screen & _finish_run saves to store
 	var orig_store: ScoreStore = main_node.get("_score_store") as ScoreStore

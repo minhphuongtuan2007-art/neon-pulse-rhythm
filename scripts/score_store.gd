@@ -39,7 +39,47 @@ func load_all() -> void:
 	f.close()
 	var parser: JSON = JSON.new()
 	if parser.parse(text) == OK and parser.data is Dictionary:
-		_data = parser.data as Dictionary
+		var raw: Dictionary = parser.data as Dictionary
+		var migrated: Dictionary = {}
+		var did_migrate: bool = false
+		for k in raw.keys():
+			var raw_key: String = str(k)
+			var val: Variant = raw[k]
+			if not (val is Array):
+				continue
+			var parts: PackedStringArray = raw_key.split("|")
+			var norm_key: String = raw_key
+			if parts.size() >= 3:
+				norm_key = make_key(parts[0], parts[1], parts[2])
+			if norm_key != raw_key:
+				did_migrate = true
+			if not migrated.has(norm_key):
+				migrated[norm_key] = []
+			var dst_arr: Array = migrated[norm_key] as Array
+			var seen_sig: Dictionary = {}
+			for existing in dst_arr:
+				var ed: Dictionary = existing as Dictionary
+				seen_sig["%d_%d" % [int(ed.get("score", 0)), int(ed.get("timestamp", 0))]] = true
+			for item in (val as Array):
+				if item is Dictionary:
+					var id_d: Dictionary = item as Dictionary
+					var sig: String = "%d_%d" % [int(id_d.get("score", 0)), int(id_d.get("timestamp", 0))]
+					if not seen_sig.has(sig):
+						seen_sig[sig] = true
+						dst_arr.append({
+							"score": int(id_d.get("score", 0)),
+							"accuracy": snappedf(float(id_d.get("accuracy", 0.0)), 0.01),
+							"max_combo": int(id_d.get("max_combo", 0)),
+							"rank": str(id_d.get("rank", "F")),
+							"timestamp": int(id_d.get("timestamp", 0)),
+						})
+			dst_arr.sort_custom(_sort_entries_desc)
+			if dst_arr.size() > MAX_ENTRIES:
+				dst_arr.resize(MAX_ENTRIES)
+			migrated[norm_key] = dst_arr
+		_data = migrated
+		if did_migrate:
+			save_all()
 
 
 func save_all() -> Error:
@@ -66,6 +106,19 @@ func get_best_rank(track_id: String, mode: String, difficulty: String) -> String
 	if arr.is_empty():
 		return ""
 	return str((arr[0] as Dictionary).get("rank", ""))
+
+
+func get_best_rank_any_difficulty(track_id: String, mode: String) -> String:
+	var order: Dictionary = {"SS": 7, "S": 6, "A": 5, "B": 4, "C": 3, "D": 2, "F": 1}
+	var best_rk: String = ""
+	var best_val: int = 0
+	for diff in ["easy", "normal", "hard"]:
+		var rk: String = get_best_rank(track_id, mode, diff)
+		var v: int = int(order.get(rk, 0))
+		if v > best_val:
+			best_val = v
+			best_rk = rk
+	return best_rk
 
 
 func record_score(

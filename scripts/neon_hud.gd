@@ -815,6 +815,7 @@ func _rebuild_carousel() -> void:
 			var d_row: HBoxContainer = HBoxContainer.new()
 			d_row.add_theme_constant_override("separation", 8)
 			cv.add_child(d_row)
+			var diff_ranks: Dictionary = entry.get("diff_ranks", {}) as Dictionary
 			var diffs: Array = [
 				["easy", "★ EASY", COL_EMERALD],
 				["normal", "★★ NORMAL", COL_CYAN],
@@ -823,8 +824,9 @@ func _rebuild_carousel() -> void:
 			for d_item in diffs:
 				var da: Array = d_item as Array
 				var d_id: String = str(da[0])
+				var d_rk: String = str(diff_ranks.get(d_id, ""))
 				var dbtn: Button = Button.new()
-				dbtn.text = str(da[1])
+				dbtn.text = ("%s · %s" % [str(da[1]), d_rk]) if d_rk != "" else str(da[1])
 				dbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				dbtn.custom_minimum_size = Vector2(0.0, 34.0)
 				NeonTheme.style_accent_button(dbtn, da[2] as Color, d_id == _current_difficulty, 8)
