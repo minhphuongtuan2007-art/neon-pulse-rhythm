@@ -88,6 +88,7 @@ var _reduced_motion: bool = false
 var _no_fail: bool = false
 var _relax_empty: bool = false
 var _speed_scale: float = 1.0
+var _desktop_shortcut_created: bool = false
 var _last_hit_time_by_lane: Dictionary = {1: -10.0, 2: -10.0, 3: -10.0, 4: -10.0}
 var _score_store: ScoreStore = null
 var _last_hud_time: float = -1.0
@@ -174,6 +175,7 @@ func _ready() -> void:
 	hud.keybind_changed.connect(set_keybind)
 	hud.keybinds_preset_requested.connect(apply_keybind_preset)
 	hud.keybinds_reset_requested.connect(reset_keybinds)
+	hud.desktop_shortcut_requested.connect(_on_desktop_shortcut_requested)
 
 	# Native OS file picker & drag-and-drop MP3 support (multi-file enabled)
 	file_dialog.use_native_dialog = true
@@ -193,6 +195,7 @@ func _ready() -> void:
 	hud.set_reduced_motion(_reduced_motion)
 	arena.reduced_motion = _reduced_motion
 	hud.set_mods(_no_fail, _relax_empty, _speed_scale)
+	hud.set_desktop_shortcut_status(_desktop_shortcut_created)
 	hud.set_selected_difficulty(_difficulty)
 	_scan_song_library()
 	_apply_keybinds_to_ui()
@@ -201,6 +204,8 @@ func _ready() -> void:
 	_refresh_leaderboard_and_ranks()
 	_center_camera()
 	_sync_arena_idle()
+	if OS.has_feature("windows") and not OS.has_feature("editor") and DisplayServer.get_name() != "headless" and not _desktop_shortcut_created:
+		call_deferred("_auto_create_desktop_shortcut")
 	print("NEON_PULSE_READY")
 
 
@@ -221,6 +226,7 @@ func _load_settings() -> void:
 		_no_fail = bool(cfg.get_value("mods", "no_fail", false))
 		_relax_empty = bool(cfg.get_value("mods", "relax_empty", false))
 		_speed_scale = _snap_speed_scale(float(cfg.get_value("mods", "speed_scale", 1.0)))
+		_desktop_shortcut_created = bool(cfg.get_value("app", "desktop_shortcut_created", false))
 		for k in DEFAULT_KEYBINDS.keys():
 			var action: String = str(k)
 			var default_code: int = int(DEFAULT_KEYBINDS[k])
@@ -240,6 +246,7 @@ func _save_settings() -> void:
 	cfg.set_value("mods", "no_fail", _no_fail)
 	cfg.set_value("mods", "relax_empty", _relax_empty)
 	cfg.set_value("mods", "speed_scale", _speed_scale)
+	cfg.set_value("app", "desktop_shortcut_created", _desktop_shortcut_created)
 	for k in _keybinds.keys():
 		var action: String = str(k)
 		cfg.set_value("keybinds", action, int(_keybinds[k]))
@@ -255,6 +262,61 @@ func set_reduced_motion(enabled: bool) -> void:
 	if arena != null:
 		arena.reduced_motion = enabled
 	_save_settings()
+
+
+func _auto_create_desktop_shortcut() -> void:
+	create_desktop_shortcut()
+
+
+func _on_desktop_shortcut_requested() -> void:
+	var ok: bool = create_desktop_shortcut()
+	if ok and hud != null:
+		hud.set_desktop_shortcut_status(true)
+
+
+func create_desktop_shortcut() -> bool:
+	if not OS.has_feature("windows") or DisplayServer.get_name() == "headless":
+		return false
+	var exe_norm: String = ""
+	if not OS.has_feature("editor"):
+		exe_norm = OS.get_executable_path().replace("\\", "/")
+	else:
+		var cand: String = ProjectSettings.globalize_path("res://exports/windows/NeonPulse4x4.exe").replace("\\", "/")
+		if not FileAccess.file_exists(cand):
+			return false
+		exe_norm = cand
+	if exe_norm.is_empty():
+		return false
+	var exe_dir_norm: String = exe_norm.get_base_dir()
+	var ico_norm: String = exe_dir_norm.path_join("NeonPulse4x4.ico")
+	var exe_win: String = exe_norm.replace("/", "\\")
+	var dir_win: String = exe_dir_norm.replace("/", "\\")
+	var icon_win: String = ico_norm.replace("/", "\\") if FileAccess.file_exists(ico_norm) else (exe_win + ",0")
+	var esc_exe: String = exe_win.replace("'", "''")
+	var esc_dir: String = dir_win.replace("'", "''")
+	var esc_icon: String = icon_win.replace("'", "''")
+	var ps_script: String = (
+		"$ErrorActionPreference = 'Stop'; "
+		+ "$desk = [Environment]::GetFolderPath('Desktop'); "
+		+ "$lnk = Join-Path $desk 'Neon Pulse 4x4.lnk'; "
+		+ "$ws = New-Object -ComObject WScript.Shell; "
+		+ "$s = $ws.CreateShortcut($lnk); "
+		+ "$s.TargetPath = '%s'; " % esc_exe
+		+ "$s.WorkingDirectory = '%s'; " % esc_dir
+		+ "$s.IconLocation = '%s'; " % esc_icon
+		+ "$s.Description = 'Neon Pulse 4x4 Rhythm Game'; "
+		+ "$s.Save()"
+	)
+	var b64: String = Marshalls.raw_to_base64(ps_script.to_utf16_buffer())
+	var out: Array = []
+	var code: int = OS.execute("powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", b64], out, true)
+	if code == 0:
+		_desktop_shortcut_created = true
+		_save_settings()
+		if hud != null:
+			hud.set_desktop_shortcut_status(true)
+		return true
+	return false
 
 
 func _snap_speed_scale(val: float) -> float:

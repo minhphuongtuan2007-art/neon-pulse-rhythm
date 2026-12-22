@@ -26,6 +26,7 @@ signal quit_requested()
 signal keybind_changed(action: String, keycode: int)
 signal keybinds_preset_requested(preset_name: String)
 signal keybinds_reset_requested()
+signal desktop_shortcut_requested()
 
 const COL_PINK: Color = NeonTheme.COL_PINK
 const COL_CYAN: Color = NeonTheme.COL_CYAN
@@ -135,6 +136,7 @@ var _keybind_preset_row: Control
 var _keybind_grid_shooter: Control
 var _keybind_grid_shield: Control
 var _keybind_buttons: Dictionary = {}
+var _desktop_shortcut_btn: Button
 var _settings_back_btn: Button
 
 # Screen 5 — Pause & Results widgets
@@ -1201,6 +1203,15 @@ func _build_settings_drawer(parent: Control) -> void:
 		spd_row.add_child(sbtn)
 		_speed_btns[sv] = sbtn
 
+	_desktop_shortcut_btn = Button.new()
+	_desktop_shortcut_btn.text = "CREATE DESKTOP SHORTCUT"
+	_desktop_shortcut_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_desktop_shortcut_btn.custom_minimum_size = Vector2(0.0, 32.0)
+	NeonTheme.style_accent_button(_desktop_shortcut_btn, COL_CYAN, false, 8)
+	_desktop_shortcut_btn.pressed.connect(func() -> void: desktop_shortcut_requested.emit())
+	_desktop_shortcut_btn.visible = OS.has_feature("windows")
+	body_v.add_child(_desktop_shortcut_btn)
+
 	body_v.add_child(HSeparator.new())
 
 	# Controls section
@@ -1700,6 +1711,17 @@ func _on_tap_bpm() -> void:
 # ------------------------------------------------------------------
 # PUBLIC API (BACKWARDS COMPATIBLE + NEW OSU! FEATURES)
 # ------------------------------------------------------------------
+
+func set_desktop_shortcut_status(created: bool) -> void:
+	if _desktop_shortcut_btn == null:
+		return
+	if created:
+		_desktop_shortcut_btn.text = "✓ SHORTCUT ON DESKTOP (RECREATE)"
+		NeonTheme.style_accent_button(_desktop_shortcut_btn, COL_EMERALD, false, 8)
+	else:
+		_desktop_shortcut_btn.text = "CREATE DESKTOP SHORTCUT"
+		NeonTheme.style_accent_button(_desktop_shortcut_btn, COL_CYAN, false, 8)
+
 
 func set_keybind_tab(tab_name: String) -> void:
 	_cancel_listening()

@@ -501,6 +501,12 @@ func _run() -> void:
 	DirAccess.remove_absolute(tmp_src_abs)
 	print("  persistent song library verified: import, scan, saved flag & remove")
 
+	# Verify boot splash disabled & desktop shortcut safely no-ops in headless mode
+	_assert(not bool(ProjectSettings.get_setting("application/boot_splash/show_image", true)), "Godot boot splash image should be disabled")
+	_assert(main_node.has_method("create_desktop_shortcut"), "GameController should expose create_desktop_shortcut()")
+	_assert(not bool(main_node.call("create_desktop_shortcut")), "create_desktop_shortcut() must safely no-op in headless mode")
+	print("  boot splash disabled & desktop shortcut headless guard verified")
+
 	main_node.call("set_game_mode", "shooter")
 	main_node.call("reset_keybinds")
 	main_node.queue_free()
