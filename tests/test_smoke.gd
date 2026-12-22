@@ -120,6 +120,8 @@ func _run() -> void:
 	_assert(main_node.get("arena") != null, "arena @onready null")
 	_assert(main_node.get("hud") != null, "hud @onready null")
 	_assert(main_node.get("music_player") != null, "music_player @onready null")
+	var fd_chk: FileDialog = main_node.get("file_dialog") as FileDialog
+	_assert(fd_chk != null and fd_chk.use_native_dialog and fd_chk.file_mode == FileDialog.FILE_MODE_OPEN_FILES, "Mp3FileDialog should use native OS dialog with multi-file select")
 
 	# Explicitly test Normal difficulty (default is now Easy for newcomers)
 	main_node.call("set_no_fail", false)

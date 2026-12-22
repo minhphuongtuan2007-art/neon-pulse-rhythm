@@ -152,7 +152,7 @@ func _ready() -> void:
 	hud.play_requested.connect(start_game)
 	hud.song_select_requested.connect(_on_song_select_opened)
 	hud.main_menu_returned.connect(stop_song_preview)
-	hud.load_mp3_requested.connect(func() -> void: file_dialog.popup_centered_ratio(0.65))
+	hud.load_mp3_requested.connect(func() -> void: file_dialog.popup())
 	hud.track_selected.connect(_on_track_selected)
 	hud.track_delete_requested.connect(remove_saved_track)
 	hud.mode_changed.connect(set_game_mode)
@@ -175,8 +175,16 @@ func _ready() -> void:
 	hud.keybinds_preset_requested.connect(apply_keybind_preset)
 	hud.keybinds_reset_requested.connect(reset_keybinds)
 
-	# File picker & drag-and-drop MP3 support
+	# Native OS file picker & drag-and-drop MP3 support (multi-file enabled)
+	file_dialog.use_native_dialog = true
+	file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILES
+	var music_dir: String = OS.get_system_dir(OS.SYSTEM_DIR_MUSIC)
+	if music_dir.is_empty() or not DirAccess.dir_exists_absolute(music_dir):
+		music_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	if not music_dir.is_empty():
+		file_dialog.current_dir = music_dir
 	file_dialog.file_selected.connect(_on_mp3_selected)
+	file_dialog.files_selected.connect(_on_files_dropped)
 	var win: Window = get_window()
 	if win != null:
 		win.files_dropped.connect(_on_files_dropped)
