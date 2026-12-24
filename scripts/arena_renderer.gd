@@ -39,6 +39,9 @@ var bass_energy: float = 0.0
 var hp_ratio: float = 1.0
 var streak_combo: int = 0
 var reduced_motion: bool = false
+var show_lyrics: bool = true
+var lyrics_active: bool = false
+var lyric_lines: Array = []
 var song_time: float = 0.0
 var approach_time: float = 1.7
 var visible_notes: Array = [] # Array of Dictionary: {dir, lane, time, state, type, duration, pairId}
@@ -58,13 +61,32 @@ var _fire_spawn_accum: float = 0.0
 var _fire_intensity: float = 0.0
 var _fire_clock: float = 0.0
 var _judgements: Array[Dictionary] = []
+var _floating_lyrics: Array[Dictionary] = []
+var _last_lyric_idx: int = -1
+var _last_lyric_song_time: float = -1.0
+var _lyric_clock: float = 0.0
+var _quadrant_cursor: int = 0
 var _ui_font: Font = null
+var _lyric_font: Font = null
 
 
 func _ready() -> void:
 	_ui_font = ThemeDB.fallback_font
+	var sf: SystemFont = SystemFont.new()
+	sf.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans", "DejaVu Sans"])
+	sf.font_weight = 700
+	sf.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	_lyric_font = sf
 	_target_angle = _dir_to_angle(facing_dir)
 	_turret_angle = _target_angle
+
+
+func set_lyrics(lines: Array) -> void:
+	lyric_lines = lines.duplicate(true)
+	_floating_lyrics.clear()
+	_last_lyric_idx = -1
+	_last_lyric_song_time = -1.0
+	_quadrant_cursor = 0
 
 
 func set_facing_dir(dir_name: String) -> void:
@@ -174,6 +196,9 @@ func clear_effects() -> void:
 	_particles.clear()
 	_fire_particles.clear()
 	_judgements.clear()
+	_floating_lyrics.clear()
+	_last_lyric_idx = -1
+	_last_lyric_song_time = -1.0
 	active_hold_beams = []
 	_recoil_amount = 0.0
 	_damage_flash = 0.0
@@ -375,7 +400,79 @@ func _process(delta: float) -> void:
 			fp["pos"] = fpos + (fvel + Vector2(sway, 0.0)) * delta
 			fp["vel"] = Vector2(fvel.x * maxf(0.0, 1.0 - delta * 2.5), fvel.y - delta * 18.0)
 
+	_update_floating_lyrics(delta)
 	queue_redraw()
+
+
+func _update_floating_lyrics(delta: float) -> void:
+	_lyric_clock += delta
+	var vp: Vector2 = get_viewport_rect().size
+	if vp.x < 100.0 or vp.y < 100.0:
+		vp = Vector2(1280.0, 720.0)
+
+	if show_lyrics and lyrics_active and not lyric_lines.is_empty():
+		# Detect seek / preview loop / retry jump backwards
+		if _last_lyric_song_time >= 0.0 and song_time < _last_lyric_song_time - 0.5:
+			_last_lyric_idx = -1
+			_floating_lyrics.clear()
+		_last_lyric_song_time = song_time
+
+		var cur_idx: int = -1
+		for i in range(lyric_lines.size()):
+			var lt: float = float((lyric_lines[i] as Dictionary).get("time", 0.0))
+			if lt <= song_time:
+				cur_idx = i
+			else:
+				break
+
+		if cur_idx >= 0 and cur_idx != _last_lyric_idx:
+			_last_lyric_idx = cur_idx
+			var ld: Dictionary = lyric_lines[cur_idx] as Dictionary
+			var l_txt: String = str(ld.get("text", "")).strip_edges()
+			if not l_txt.is_empty():
+				var q: int = _quadrant_cursor % 4
+				_quadrant_cursor += 1
+				var is_left: bool = (q == 0 or q == 3)
+				var is_top: bool = (q == 0 or q == 1)
+				var ax: float = vp.x * (0.20 if is_left else 0.80) + randf_range(-vp.x * 0.03, vp.x * 0.03)
+				var ay: float = vp.y * (0.31 if is_top else 0.75) + randf_range(-vp.y * 0.04, vp.y * 0.04)
+				var drift_x: float = 0.0 if reduced_motion else randf_range(-10.0, 10.0)
+				var drift_y: float = 0.0 if reduced_motion else -randf_range(16.0, 26.0)
+				var tier: int = get_streak_tier()
+				var col: Color = LANE_COLORS[q]
+				if tier >= 3:
+					col = Color("#FF2A85") if (q % 2 == 0) else Color("#00F0FF")
+				elif tier == 2:
+					col = Color("#FF6B1A") if (q % 2 == 0) else Color("#FFD60A")
+				var l_dur: float = maxf(1.8, float(ld.get("end", song_time + 4.0)) - float(ld.get("time", song_time)))
+				var life: float = clampf(l_dur + 2.2, 4.0, 7.5)
+				if _floating_lyrics.size() >= 7:
+					_floating_lyrics.pop_front()
+				_floating_lyrics.append({
+					"text": l_txt,
+					"pos": Vector2(ax, ay),
+					"vel": Vector2(drift_x, drift_y),
+					"phase": randf_range(0.0, TAU),
+					"color": col,
+					"age": 0.0,
+					"life": life,
+					"font_sz": 22 + (q % 2) * 4,
+					"is_left": is_left,
+				})
+
+	var fade_boost: float = 1.0 if (show_lyrics and lyrics_active) else 3.2
+	for i in range(_floating_lyrics.size() - 1, -1, -1):
+		var fl: Dictionary = _floating_lyrics[i]
+		var age: float = float(fl["age"]) + delta * fade_boost
+		if age >= float(fl["life"]):
+			_floating_lyrics.remove_at(i)
+		else:
+			fl["age"] = age
+			if not reduced_motion:
+				var pos: Vector2 = fl["pos"] as Vector2
+				var vel: Vector2 = fl["vel"] as Vector2
+				var sway: float = sin(_lyric_clock * 1.15 + float(fl["phase"])) * 10.0
+				fl["pos"] = pos + (vel + Vector2(sway, 0.0)) * delta
 
 
 func _draw() -> void:
@@ -392,6 +489,10 @@ func _draw() -> void:
 	# 2b. Streak fire atmospheric heat glow along bottom edge
 	if _fire_intensity > 0.02:
 		_draw_streak_fire_backdrop(vp)
+
+	# 2c. Floating neon background lyrics (strictly behind arena & notes!)
+	if show_lyrics and not _floating_lyrics.is_empty():
+		_draw_floating_lyrics(vp)
 
 	if game_mode == "dual_shield":
 		_draw_dual_shield_arena(center)
@@ -448,6 +549,74 @@ func _draw_background_grid(vp: Vector2, center: Vector2) -> void:
 	draw_arc(center, r1, 0.0, TAU, 64, ring_col, 1.5, true)
 	ring_col.a = 0.04 + boost * 0.09
 	draw_arc(center, r2, 0.0, TAU, 64, ring_col, 1.2, true)
+
+
+func _draw_floating_lyrics(vp: Vector2) -> void:
+	var font: Font = _lyric_font if _lyric_font != null else _ui_font
+	if font == null:
+		return
+	var max_quad_w: float = maxf(200.0, vp.x * 0.34)
+	var boost: float = clampf(bass_energy, 0.0, 1.0)
+	var active_txt: String = ""
+	if lyrics_active and _last_lyric_idx >= 0 and _last_lyric_idx < lyric_lines.size():
+		active_txt = str((lyric_lines[_last_lyric_idx] as Dictionary).get("text", ""))
+	for fl in _floating_lyrics:
+		var age: float = float(fl["age"])
+		var life: float = maxf(0.5, float(fl["life"]))
+		var fade_in: float = clampf(age / 0.35, 0.0, 1.0)
+		var fade_out: float = clampf((life - age) / 1.25, 0.0, 1.0)
+		var alpha: float = fade_in * fade_out
+		if alpha <= 0.01:
+			continue
+		var txt: String = str(fl["text"])
+		if txt == active_txt and age < 1.2:
+			continue
+		var sz: int = int(fl["font_sz"])
+		var str_w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+		if str_w > max_quad_w and str_w > 0.0:
+			sz = maxi(14, int(floorf(float(sz) * (max_quad_w / str_w))))
+			str_w = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+		var pos: Vector2 = fl["pos"] as Vector2
+		var draw_x: float = clampf(pos.x - str_w * 0.5, 24.0, maxf(24.0, vp.x - str_w - 24.0))
+		var draw_y: float = clampf(pos.y, 84.0, maxf(84.0, vp.y - 36.0))
+		var base_col: Color = fl["color"] as Color
+		var glow_col: Color = base_col
+		glow_col.a = alpha * (0.09 + boost * 0.06)
+		var core_col: Color = base_col.lerp(Color("#E8FFFF"), 0.32)
+		core_col.a = alpha * (0.24 + boost * 0.07)
+		var dp: Vector2 = Vector2(draw_x, draw_y)
+		# Soft multi-offset neon halo behind core lyric text
+		draw_string(font, dp + Vector2(-2.0, 0.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, glow_col)
+		draw_string(font, dp + Vector2(2.0, 0.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, glow_col)
+		draw_string(font, dp + Vector2(0.0, -2.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, glow_col)
+		draw_string(font, dp + Vector2(0.0, 2.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, glow_col)
+		draw_string(font, dp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, core_col)
+
+	# Soft wide center whisper for the most recently triggered lyric line
+	if lyrics_active and _last_lyric_idx >= 0 and _last_lyric_idx < lyric_lines.size():
+		var cur_l: Dictionary = lyric_lines[_last_lyric_idx] as Dictionary
+		var ct: float = float(cur_l.get("time", 0.0))
+		var ce: float = float(cur_l.get("end", ct + 4.0))
+		if song_time >= ct and song_time <= ce + 0.3:
+			var w_in: float = clampf((song_time - ct) / 0.28, 0.0, 1.0)
+			var w_out: float = clampf((ce + 0.3 - song_time) / 0.70, 0.0, 1.0)
+			var wa: float = w_in * w_out
+			if wa > 0.01:
+				var wtxt: String = str(cur_l.get("text", ""))
+				var wsz: int = 34 + int(roundf(boost * 4.0))
+				var max_w: float = maxf(300.0, vp.x * 0.86)
+				var wlen: float = font.get_string_size(wtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, wsz).x
+				if wlen > max_w and wlen > 0.0:
+					wsz = maxi(18, int(floorf(float(wsz) * (max_w / wlen))))
+					wlen = font.get_string_size(wtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, wsz).x
+				var wp: Vector2 = Vector2((vp.x - wlen) * 0.5, vp.y * 0.145)
+				var wg: Color = Color("#00F0FF")
+				wg.a = wa * (0.08 + boost * 0.05)
+				var wc: Color = Color("#E8FFFF")
+				wc.a = wa * (0.26 + boost * 0.06)
+				draw_string(font, wp + Vector2(-2.0, 2.0), wtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, wsz, wg)
+				draw_string(font, wp + Vector2(2.0, -2.0), wtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, wsz, wg)
+				draw_string(font, wp, wtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, wsz, wc)
 
 
 func _draw_arm(center: Vector2, dir_name: String, is_active: bool) -> void:

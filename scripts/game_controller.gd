@@ -85,6 +85,8 @@ var _saved_music_vol: float = 1.0
 var _sfx_vol: float = 0.75
 var _note_vol: float = 0.90
 var _reduced_motion: bool = false
+var _show_lyrics: bool = true
+var _active_lyrics_source: String = "none"
 var _no_fail: bool = false
 var _relax_empty: bool = false
 var _speed_scale: float = 1.0
@@ -164,6 +166,7 @@ func _ready() -> void:
 	hud.note_volume_changed.connect(set_note_volume)
 	hud.mute_toggled.connect(_toggle_mute)
 	hud.reduced_motion_changed.connect(set_reduced_motion)
+	hud.show_lyrics_changed.connect(set_show_lyrics)
 	hud.no_fail_changed.connect(set_no_fail)
 	hud.relax_empty_changed.connect(set_relax_empty)
 	hud.speed_scale_changed.connect(set_speed_scale)
@@ -194,6 +197,8 @@ func _ready() -> void:
 	_apply_audio_volumes()
 	hud.set_reduced_motion(_reduced_motion)
 	arena.reduced_motion = _reduced_motion
+	hud.set_show_lyrics(_show_lyrics)
+	arena.show_lyrics = _show_lyrics
 	hud.set_mods(_no_fail, _relax_empty, _speed_scale)
 	hud.set_desktop_shortcut_status(_desktop_shortcut_created)
 	hud.set_selected_difficulty(_difficulty)
@@ -223,6 +228,7 @@ func _load_settings() -> void:
 		_sfx_vol = clampf(float(cfg.get_value("audio", "sfx_vol", 0.75)), 0.0, 1.0)
 		_note_vol = clampf(float(cfg.get_value("audio", "note_vol", 0.90)), 0.0, 1.0)
 		_reduced_motion = bool(cfg.get_value("ui", "reduced_motion", false))
+		_show_lyrics = bool(cfg.get_value("ui", "show_lyrics", true))
 		_no_fail = bool(cfg.get_value("mods", "no_fail", false))
 		_relax_empty = bool(cfg.get_value("mods", "relax_empty", false))
 		_speed_scale = _snap_speed_scale(float(cfg.get_value("mods", "speed_scale", 1.0)))
@@ -243,6 +249,7 @@ func _save_settings() -> void:
 	cfg.set_value("audio", "sfx_vol", _sfx_vol)
 	cfg.set_value("audio", "note_vol", _note_vol)
 	cfg.set_value("ui", "reduced_motion", _reduced_motion)
+	cfg.set_value("ui", "show_lyrics", _show_lyrics)
 	cfg.set_value("mods", "no_fail", _no_fail)
 	cfg.set_value("mods", "relax_empty", _relax_empty)
 	cfg.set_value("mods", "speed_scale", _speed_scale)
@@ -262,6 +269,48 @@ func set_reduced_motion(enabled: bool) -> void:
 	if arena != null:
 		arena.reduced_motion = enabled
 	_save_settings()
+
+
+func set_show_lyrics(enabled: bool) -> void:
+	_show_lyrics = enabled
+	if hud != null:
+		hud.set_show_lyrics(enabled)
+	if arena != null:
+		arena.show_lyrics = enabled
+		if not enabled:
+			arena.lyrics_active = false
+		elif _state == GameState.PLAYING or _is_previewing:
+			arena.lyrics_active = true
+	_save_settings()
+
+
+func _load_lyrics_for_active_track() -> void:
+	var res: Dictionary = LyricsLoader.load_for_track(_custom_mp3_path, _chart, _duration)
+	_active_lyrics_source = str(res.get("source", "none"))
+	if arena != null:
+		arena.set_lyrics(res.get("lines", []) as Array)
+
+
+func import_lrc_for_current_track(lrc_path: String) -> bool:
+	if _custom_mp3_path.is_empty():
+		if hud != null:
+			hud.set_status("Select a custom .mp3 track first, then drop its .lrc lyrics file.", true)
+		return false
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(lrc_path)
+	if bytes.is_empty():
+		if hud != null:
+			hud.set_status("Failed to read .lrc file: " + lrc_path.get_file(), true)
+		return false
+	var dst_lrc: String = _custom_mp3_path.get_basename() + ".lrc"
+	var wf: FileAccess = FileAccess.open(dst_lrc, FileAccess.WRITE)
+	if wf == null:
+		return false
+	wf.store_buffer(bytes)
+	wf.close()
+	_load_lyrics_for_active_track()
+	if hud != null:
+		hud.set_status("Attached synced lyrics (%d lines) to %s!" % [arena.lyric_lines.size(), _custom_mp3_path.get_file()])
+	return true
 
 
 static func is_store_packaged() -> bool:
@@ -503,7 +552,7 @@ func import_mp3_to_library(src_path: String) -> String:
 		# Also copy any sibling .beatmap.json charts if present next to the imported MP3
 		var src_base: String = src_path.get_basename()
 		var dst_base: String = dst_path.get_basename()
-		for suffix in [".beatmap.json", "_easy.beatmap.json", "_normal.beatmap.json", "_hard.beatmap.json"]:
+		for suffix in [".beatmap.json", "_easy.beatmap.json", "_normal.beatmap.json", "_hard.beatmap.json", ".lrc"]:
 			var s_chart: String = src_base + suffix
 			if FileAccess.file_exists(s_chart):
 				var c_bytes: PackedByteArray = FileAccess.get_file_as_bytes(s_chart)
@@ -529,7 +578,7 @@ func remove_saved_track(track_id: String) -> bool:
 	var fname_key: String = track_id.get_file().to_lower()
 	var removed_name: String = track_id.get_file()
 	DirAccess.remove_absolute(track_id)
-	for suffix in [".beatmap.json", "_easy.beatmap.json", "_normal.beatmap.json", "_hard.beatmap.json"]:
+	for suffix in [".beatmap.json", "_easy.beatmap.json", "_normal.beatmap.json", "_hard.beatmap.json", ".lrc"]:
 		var chart_path: String = base_path + suffix
 		if FileAccess.file_exists(chart_path):
 			DirAccess.remove_absolute(chart_path)
@@ -604,6 +653,8 @@ func stop_song_preview() -> void:
 	if _is_previewing:
 		_is_previewing = false
 		_preview_fade = 0.0
+		if arena != null and _state != GameState.PLAYING:
+			arena.lyrics_active = false
 		if music_player != null:
 			music_player.stop()
 			music_player.volume_db = 0.0
@@ -803,16 +854,26 @@ func _on_bpm_changed(bpm: float) -> void:
 
 
 func _on_files_dropped(files: PackedStringArray) -> void:
-	var imported_any: bool = false
+	var mp3s: Array[String] = []
+	var lrcs: Array[String] = []
 	for fpath in files:
-		if fpath.to_lower().ends_with(".mp3"):
-			_on_mp3_selected(fpath)
-			imported_any = true
-	if not imported_any:
-		hud.set_status("Please drop an .mp3 audio file.", true)
+		var fl: String = fpath.to_lower()
+		if fl.ends_with(".mp3"):
+			mp3s.append(fpath)
+		elif fl.ends_with(".lrc"):
+			lrcs.append(fpath)
+	for mp in mp3s:
+		_on_mp3_selected(mp)
+	for lr in lrcs:
+		import_lrc_for_current_track(lr)
+	if mp3s.is_empty() and lrcs.is_empty():
+		hud.set_status("Please drop an .mp3 audio file or .lrc lyrics file.", true)
 
 
 func _on_mp3_selected(path: String) -> void:
+	if path.to_lower().ends_with(".lrc"):
+		import_lrc_for_current_track(path)
+		return
 	var stream: AudioStreamMP3 = SynthAudio.load_mp3_file(path)
 	if stream == null:
 		hud.set_status("Failed to load MP3: " + path.get_file(), true)
@@ -853,6 +914,7 @@ func _rebuild_active_chart() -> void:
 		_duration = float(meta_d.get("duration", 45.0))
 		_approach_time = float(meta_d.get("approachTime", 1.7))
 		_emit_track_telemetry("DEMO", NeonTheme.COL_MINT)
+		_load_lyrics_for_active_track()
 		hud.set_status("Tip: Aim with Arrows (right hand) + Shoot 1-4 (left hand), or try WASD+JKL; in Settings!")
 		return
 
@@ -875,6 +937,7 @@ func _rebuild_active_chart() -> void:
 			_duration = maxf(float(meta_l.get("duration", 0.0)), _custom_mp3_stream.get_length())
 			_approach_time = float(meta_l.get("approachTime", 1.7))
 			_emit_track_telemetry("VALIDATED", NeonTheme.COL_MINT)
+			_load_lyrics_for_active_track()
 			hud.set_status("Loaded validated chart: %s" % loaded_path.get_file())
 			return
 		else:
@@ -907,7 +970,9 @@ func _rebuild_active_chart() -> void:
 		_duration = mp3_len
 		_approach_time = float(meta_a.get("approachTime", 2.15))
 		_emit_track_telemetry("AUDIO-SYNC", NeonTheme.COL_CYAN)
-		hud.set_status("Audio-synced chart ready (detected %d BPM — notes matched to song rhythm & bands)." % int(roundf(_bpm)))
+		_load_lyrics_for_active_track()
+		var lyr_note: String = (" + %s lyrics" % _active_lyrics_source.to_upper()) if _active_lyrics_source != "none" else ""
+		hud.set_status("Audio-synced chart ready (%d BPM%s — drop .lrc to add floating lyrics)." % [int(roundf(_bpm)), lyr_note])
 		return
 
 	# Fallback if audio stream was silent or unreadable
@@ -923,6 +988,7 @@ func _rebuild_active_chart() -> void:
 	_duration = mp3_len
 	_approach_time = float(meta_p.get("approachTime", 2.15))
 	_emit_track_telemetry("AUTO-GRID", NeonTheme.COL_AMBER)
+	_load_lyrics_for_active_track()
 	hud.set_status("Auto-grid chart ready. Adjust BPM or run mp3-to-beatmap for onset charting.")
 
 
@@ -1040,6 +1106,7 @@ func _sync_arena_idle() -> void:
 	arena.hp_ratio = 1.0
 	arena.bass_energy = 0.0
 	arena.streak_combo = 0
+	arena.lyrics_active = false
 
 
 func _notification(what: int) -> void:
@@ -1104,6 +1171,8 @@ func _process(delta: float) -> void:
 			p_pos = _preview_start_sec
 		var tail: float = clampf((_preview_end_sec - p_pos) / 1.2, 0.0, 1.0)
 		music_player.volume_db = linear_to_db(maxf(0.001, _preview_fade * tail * 0.85))
+		arena.song_time = p_pos
+		arena.lyrics_active = _show_lyrics
 
 	# Update spectrum bass energy for neon pulse (live preview drives Song Select emblem!)
 	if (_state == GameState.PLAYING or _is_previewing) and _spectrum != null:
@@ -1137,7 +1206,11 @@ func _process(delta: float) -> void:
 		return
 
 	if _state != GameState.PLAYING:
+		if not _is_previewing:
+			arena.lyrics_active = false
 		return
+
+	arena.lyrics_active = _show_lyrics
 
 	# Master audio clock (single source of truth)
 	var raw_time: float = music_player.get_playback_position() + (AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()) * _speed_scale + _offset_sec
@@ -1245,7 +1318,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if _state != GameState.PLAYING:
+		if not _is_previewing:
+			arena.lyrics_active = false
 		return
+
+	arena.lyrics_active = _show_lyrics
 
 	if _game_mode == "dual_shield":
 		match action:

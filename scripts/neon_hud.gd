@@ -15,6 +15,7 @@ signal sfx_volume_changed(linear: float)
 signal note_volume_changed(linear: float)
 signal mute_toggled()
 signal reduced_motion_changed(enabled: bool)
+signal show_lyrics_changed(enabled: bool)
 signal no_fail_changed(enabled: bool)
 signal relax_empty_changed(enabled: bool)
 signal speed_scale_changed(scale: float)
@@ -126,6 +127,7 @@ var _note_slider: HSlider
 var _note_val_lbl: Label
 var _settings_offset_lbl: Label
 var _reduced_motion_check: CheckButton
+var _show_lyrics_check: CheckButton
 var _set_nofail_check: CheckButton
 var _set_relax_check: CheckButton
 var _speed_btns: Dictionary = {}
@@ -716,6 +718,7 @@ func _build_song_select(parent: Control) -> void:
 
 	var f_load_btn: Button = Button.new()
 	f_load_btn.text = "＋ LOAD .MP3"
+	f_load_btn.tooltip_text = "Load .mp3 songs or .lrc synced lyrics"
 	f_load_btn.custom_minimum_size = Vector2(126.0, 38.0)
 	NeonTheme.style_accent_button(f_load_btn, COL_PINK, false, 8)
 	f_load_btn.pressed.connect(func() -> void: load_mp3_requested.emit())
@@ -1164,6 +1167,16 @@ func _build_settings_drawer(parent: Control) -> void:
 		reduced_motion_changed.emit(on)
 	)
 	body_v.add_child(_reduced_motion_check)
+
+	_show_lyrics_check = CheckButton.new()
+	_show_lyrics_check.text = "Floating Background Lyrics"
+	_show_lyrics_check.button_pressed = true
+	_show_lyrics_check.focus_mode = Control.FOCUS_ALL
+	_show_lyrics_check.toggled.connect(func(on: bool) -> void:
+		set_show_lyrics(on)
+		show_lyrics_changed.emit(on)
+	)
+	body_v.add_child(_show_lyrics_check)
 
 	body_v.add_child(HSeparator.new())
 
@@ -1802,6 +1815,11 @@ func set_reduced_motion(enabled: bool) -> void:
 		_main_emblem.reduced_motion = enabled
 	if _ss_play_emblem != null:
 		_ss_play_emblem.reduced_motion = enabled
+
+
+func set_show_lyrics(enabled: bool) -> void:
+	if _show_lyrics_check != null:
+		_show_lyrics_check.set_pressed_no_signal(enabled)
 
 
 func set_mods(no_fail: bool, relax_empty: bool, speed_scale: float) -> void:

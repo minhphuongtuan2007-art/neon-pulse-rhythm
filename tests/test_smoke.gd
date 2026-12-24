@@ -501,6 +501,46 @@ func _run() -> void:
 	DirAccess.remove_absolute(tmp_src_abs)
 	print("  persistent song library verified: import, scan, saved flag & remove")
 
+	# Verify LyricsLoader (.lrc multi-timestamp, UTF-8 Vietnamese, demo, ID3v2 USLT) & ArenaRenderer floating lyrics
+	var lrc_sample: String = "[ar:Test]\n[offset:-500]\n[00:02.50][00:10.00]Ánh đèn neon rực sáng\n[00:05.00]Beat line two"
+	var lrc_parsed: Array = LyricsLoader.parse_lrc(lrc_sample)
+	_assert(lrc_parsed.size() == 3, "parse_lrc should expand multi-timestamp line into 3 entries, got %d" % lrc_parsed.size())
+	_assert(is_equal_approx(float((lrc_parsed[0] as Dictionary)["time"]), 2.0) and str((lrc_parsed[0] as Dictionary)["text"]) == "Ánh đèn neon rực sáng", "parse_lrc should apply offset and preserve Vietnamese UTF-8")
+	var demo_lyr: Array = LyricsLoader.get_demo_lyrics()
+	_assert(demo_lyr.size() >= 8, "demo lyrics should have >= 8 synced lines")
+
+	# Synthetic ID3v2.3 USLT UTF-8 extraction test
+	var tmp_id3_path: String = ProjectSettings.globalize_path("user://_tmp_id3_test.mp3")
+	var uslt_body: PackedByteArray = PackedByteArray([3, 0x65, 0x6E, 0x67, 0])
+	uslt_body.append_array("[00:01.00]Embedded line one\n[00:04.00]Dòng nhạc thứ hai".to_utf8_buffer())
+	var fsz: int = uslt_body.size()
+	var frame: PackedByteArray = PackedByteArray([0x55, 0x53, 0x4C, 0x54, (fsz >> 24) & 0xFF, (fsz >> 16) & 0xFF, (fsz >> 8) & 0xFF, fsz & 0xFF, 0, 0])
+	frame.append_array(uslt_body)
+	var tsz: int = frame.size()
+	var id3_hdr: PackedByteArray = PackedByteArray([0x49, 0x44, 0x33, 3, 0, 0, (tsz >> 21) & 0x7F, (tsz >> 14) & 0x7F, (tsz >> 7) & 0x7F, tsz & 0x7F])
+	id3_hdr.append_array(frame)
+	var id3f: FileAccess = FileAccess.open("user://_tmp_id3_test.mp3", FileAccess.WRITE)
+	id3f.store_buffer(id3_hdr)
+	id3f.close()
+	var id3_lines: Array = LyricsLoader.extract_mp3_embedded_lyrics(tmp_id3_path, 30.0)
+	DirAccess.remove_absolute(tmp_id3_path)
+	_assert(id3_lines.size() == 2 and str((id3_lines[1] as Dictionary)["text"]) == "Dòng nhạc thứ hai", "ID3v2 USLT extraction failed, got size=%d" % id3_lines.size())
+
+	# Verify ArenaRenderer spawns and clears floating background lyrics
+	var a_lyr: ArenaRenderer = main_node.get("arena") as ArenaRenderer
+	a_lyr.set_lyrics(demo_lyr)
+	a_lyr.show_lyrics = true
+	a_lyr.lyrics_active = true
+	a_lyr.song_time = 19.0
+	a_lyr._process(0.05)
+	_assert((a_lyr.get("_floating_lyrics") as Array).size() >= 1, "ArenaRenderer should spawn floating lyric when lyrics_active=true")
+	a_lyr.clear_effects()
+	_assert((a_lyr.get("_floating_lyrics") as Array).is_empty(), "clear_effects() should clear floating lyrics")
+	main_node.call("set_show_lyrics", false)
+	_assert(not a_lyr.show_lyrics, "set_show_lyrics(false) should disable arena.show_lyrics")
+	main_node.call("set_show_lyrics", true)
+	print("  floating background lyrics verified: LRC, Vietnamese UTF-8, ID3v2 USLT, demo & toggle")
+
 	# Verify boot splash disabled, safe user_data_dir & desktop shortcut headless guard
 	_assert(not bool(ProjectSettings.get_setting("application/boot_splash/show_image", true)), "Godot boot splash image should be disabled")
 	_assert(not OS.get_user_data_dir().contains("*"), "user:// data dir must never contain illegal '*' character")

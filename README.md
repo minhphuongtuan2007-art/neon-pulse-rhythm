@@ -5,7 +5,7 @@ A neon futuristic rhythm game built in **Godot 4.8** featuring two distinct game
 Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synthwave track (no external audio required).
 
 ## Download Playable Build (Windows x64)
-- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (v1.9.2, self-contained Godot 4.8 release build, no installation required)
+- **Direct Download:** [NeonPulse4x4-Windows-x64.zip](https://github.com/minhphuongtuan2007-art/neon-pulse-rhythm/raw/main/releases/NeonPulse4x4-Windows-x64.zip) (v1.9.3, self-contained Godot 4.8 release build, no installation required)
 - **How to run:**
   1. Extract `NeonPulse4x4-Windows-x64.zip`.
   2. Run `NeonPulse4x4/NeonPulse4x4.exe` — it **automatically creates a Desktop shortcut** (`Neon Pulse 4x4`) on first launch. You can also run `NeonPulse4x4/Create-Desktop-Shortcut.bat` (or click **CREATE DESKTOP SHORTCUT** in Settings) anytime to create or recreate it.
@@ -33,6 +33,7 @@ Ships ready to play with **Neon Drive**, a built-in 45s procedural 128 BPM synth
 ## UI & Features
 - **osu!-inspired 5-screen UI suite:** Main Menu with beat-pulsing emblem, Song Select Carousel with top-5 local leaderboards & expandable difficulty cards, Gameplay HUD with radial progress ring & live key overlay, Pause menu, and Ranking Results screen.
 - **Slide-out Settings Drawer:** Rebindable keys (with built-in presets such as `arrows_zxcv` and `wasd_jkl`), Music/SFX volume sliders, audio offset tuning, Reduced Motion toggle, and **Assist & Difficulty** controls.
+- **Floating Neon Background Lyrics (v1.9.3):** Synced lyric lines gently drift and glow behind the arena in 4 open quadrants + a soft bass-reactive upper whisper (never covering notes). Automatically loads sibling `.lrc` files (drag-and-drop supported!), inline `lyrics` arrays inside `.beatmap.json`, embedded MP3 **ID3v2 `SYLT` / `USLT`** tags (full UTF-8/Vietnamese support), and built-in synced lyrics for *Neon Drive*. Toggle anytime in **Settings → Floating Background Lyrics**.
 - **Instant Launch & Desktop Shortcut (v1.9.0):** Disabled the default Godot boot splash screen so the game opens straight into its neon `#05060D` background. Launching `NeonPulse4x4.exe` automatically creates a **Neon Pulse 4×4** shortcut (with custom icon `NeonPulse4x4.ico`) on your Windows Desktop once on first run — plus a `Create-Desktop-Shortcut.bat` helper in the zip and a **CREATE DESKTOP SHORTCUT** button in Settings to recreate it anytime.
 - **Native Windows File Picker (v1.8.0):** Clicking **`LOAD .MP3`** opens the standard Windows File Explorer dialog (starting in your `Music` folder) with multi-file `.mp3` selection enabled.
 - **Pause-Only Retry & Reliable Local Records (v1.7.0):** Retry (button and `R` hotkey) is restricted strictly to the **Pause** screen so you cannot accidentally restart mid-song or from Results. Local records (`user://scores.json`) now normalize MP3 track keys by filename, save every run with score > 0 (including failed runs with rank `F`), refresh immediately on difficulty change, and show a `★ NEW RECORD!` or `✓ RECORD SAVED` badge on Results.
